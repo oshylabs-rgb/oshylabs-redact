@@ -39,6 +39,8 @@
     <div class="row" style="margin-bottom:10px">
       <label>Request type <select id="reqType"><option>FOI</option><option>SAR</option><option>Legal disclosure</option><option>Information governance</option></select></label>
       <label>Case reference <input id="caseRef" value="FOI-2027-0142" size="16"></label>
+      <label>Data subject (SAR) <input id="dataSubject" size="34" placeholder="e.g. Ms Jane Doe, 1 High Street, M1 1AA" aria-describedby="dsHint"></label>
+      <span id="dsHint" class="small muted">For a SAR, the requester's own name, address and postcode are kept visible.</span>
       <button class="b" id="sampleBtn">Try with sample documents</button>
     </div>
     <div class="drop" id="drop">
@@ -213,6 +215,17 @@ function boxesFor(page,a,b){const bx=[];for(const t of page.tokens){if(t.end<=a|
   else bx.push({x,y:t.y,w,h:t.h});}
   return bx;}
 
+function normOwn(s){return String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();}
+const TITLE_RE=/^(mr|mrs|ms|miss|mx|dr)\.?\s+/i;
+function ownData(doc,txt){ if(doc.reqType!=='SAR'||!doc.subject) return false;
+  const parts=doc.subject.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean); if(!parts.length) return false;
+  const sTitle=(parts[0].match(TITLE_RE)||[])[1], hTitle=(String(txt).trim().match(TITLE_RE)||[])[1];
+  const t=normOwn(String(txt).trim().replace(TITLE_RE,'').replace(/['\u2019]s$/i,'')); if(t.length<3) return false;
+  return parts.some((p,i)=>{ const q=normOwn(p.replace(TITLE_RE,''));
+    if(q===t) return true;
+    if(/\d/.test(t)&&t.length>=6&&q.includes(t)) return true;
+    // surname with the same title as the data subject, e.g. "Ms Carter"
+    return i===0&&sTitle&&hTitle&&sTitle.toLowerCase()===hTitle.toLowerCase()&&!t.includes(' ')&&q.endsWith(' '+t); }); }
 function detect(doc){
   const keep=doc.hits.filter(h=>h.source==='manual'||h.source==='find'||h.source==='ai'||h.status!=='proposed');
   const seen=new Set(keep.map(h=>h.page+':'+h.a+':'+h.b));
@@ -233,7 +246,7 @@ function detect(doc){
         seen.add(key);
         covered.push([a,b,r.conf]);
         const boxes=boxesFor(page,a,b); if(!boxes.length)continue;
-        out.push({id:nid('h'),page:pi,a,b,text:txt.trim(),cat:r.cat,rule:r.label,method:r.method,conf:r.conf,status:'proposed',source:'auto',boxes,code:codeFor(doc,r.cat)});
+        const own=ownData(doc,txt); out.push({id:nid('h'),page:pi,a,b,text:txt.trim(),cat:r.cat,rule:r.label,method:r.method,conf:r.conf,status:own?'rejected':'proposed',own,source:'auto',boxes,code:codeFor(doc,r.cat)});
       }
     }
   });
@@ -305,7 +318,7 @@ async function textToPdf(text,title){
   return await pdf.save();
 }
 async function ingest(file){
-  const doc={id:nid('d'),name:file.name,reqType:$('reqType').value,caseRef:$('caseRef').value,received:new Date(),status:'Processing',pages:[],hits:[],redactor:null,approver:null,step:'Queued'};
+  const doc={id:nid('d'),name:file.name,reqType:$('reqType').value,caseRef:$('caseRef').value,subject:$('dataSubject').value.trim(),received:new Date(),status:'Processing',pages:[],hits:[],redactor:null,approver:null,step:'Queued'};
   S.docs.push(doc); log(doc,'Received',doc.reqType+' '+doc.caseRef+', '+Math.round(file.size/1024)+' KB'); renderQueue();
   try{
     await libsReady;
@@ -316,7 +329,7 @@ async function ingest(file){
     else if(ext==='msg'){ doc.pages=await pdfPages(await textToPdf(parseMsg(await file.arrayBuffer()),file.name)); doc.converted='Outlook email converted'; }
     else { let raw=await file.text(); if(ext==='eml') raw=parseEml(raw); doc.pages=await pdfPages(await textToPdf(raw,file.name)); doc.converted=ext==='eml'?'email converted':'text converted'; }
     for(const [i,p] of doc.pages.entries()){ const chars=p.tokens.reduce((n,t)=>n+t.text.length,0); if(chars<15){ doc.step='OCR page '+(i+1); renderQueue(); await ocrPage(p); log(doc,'OCR','Page '+(i+1)+': '+p.tokens.length+' words recognised'); } buildText(p); }
-    detect(doc); doc.status='In review'; doc.step='';
+    detect(doc); { const k=doc.hits.filter(h=>h.own).length; if(k) log(doc,'Kept visible',k+' item(s) match the data subject ('+doc.subject+')'); } doc.status='In review'; doc.step='';
     log(doc,'Auto detection',doc.hits.length+' proposed redactions across '+doc.pages.length+' page(s)');
     if(window.__cloud) await window.__cloud.ingested(doc,file);
   }catch(e){ doc.status='Error'; doc.step=e.message; log(doc,'Error',e.message); console.error(e); }
@@ -415,7 +428,7 @@ function renderHits(){const d=cur();if(!d)return;const f=$('hitFilter').value;co
   const list=d.hits.filter(h=>f==='all'||h.status===f).sort((a,b)=>a.page-b.page||(a.boxes[0].y-b.boxes[0].y));
   $('hits').innerHTML=list.length?list.map(h=>`<div class="hit ${h.status} ${h.id===S.selHit?'sel':''}" data-hit="${h.id}">
     <div class="row" style="gap:6px"><span class="t">${esc(h.text)}</span><span class="pill" style="margin-left:auto">p${h.page+1}</span></div>
-    <div class="small muted">${esc(h.rule)} · ${Math.round(h.conf*100)}% · ${esc(h.method)}</div>
+    <div class="small muted">${esc(h.rule)} · ${Math.round(h.conf*100)}% · ${esc(h.method)}</div>${h.own?'<div class="small"><b>Requester\'s own data.</b> Kept visible for this SAR.</div>':''}
     <div class="row small" style="margin-top:4px;gap:6px">
       <select data-cat="${h.id}" aria-label="Category for ${esc(h.text)}" ${can?'':'disabled'}>${cats.map(c=>`<option ${c===h.cat?'selected':''}>${c}</option>`).join('')}</select>
       <span class="muted">${esc(h.code)}</span></div>
@@ -469,7 +482,7 @@ async function runAi(d,est){ const P=$('aiPanel'); let cost=0,n=0;
       for(const it of j.items||[]){ let from=0,ix; const low=p.text; while((ix=low.indexOf(it.text,from))>=0){ from=ix+it.text.length; const a=ix,b=ix+it.text.length;
           if(d.hits.some(h=>h.page===pi&&h.a<=a&&h.b>=b))continue; const bx=boxesFor(p,a,b); if(!bx.length)continue;
           const cat=Object.keys(CODES.FOI).includes(it.category)?it.category:'Personal data';
-          d.hits.push({id:nid('h'),page:pi,a,b,text:it.text,cat,rule:'AI: '+(it.reason||'context'),method:'AI review',conf:.8,status:'proposed',source:'ai',boxes:bx,code:codeFor(d,cat)}); n++; } }
+          const own=ownData(d,it.text); d.hits.push({id:nid('h'),page:pi,a,b,text:it.text,cat,rule:'AI: '+(it.reason||'context'),method:'AI review',conf:.8,status:own?'rejected':'proposed',own,source:'ai',boxes:bx,code:codeFor(d,cat)}); n++; } }
     }catch(e){ P.innerHTML='AI review stopped on page '+(pi+1)+': '+esc(e.message)+'. Rules results are unaffected.'; log(d,'AI review failed','Page '+(pi+1)+': '+e.message); redrawAll(); return; } }
   log(d,'AI review',n+' extra proposals, actual cost '+usd(cost)+' (estimate '+usd(est)+')');
   P.innerHTML=`AI review added <b>${n}</b> proposal(s) for review. Actual cost ${usd(cost)}. <button class="b" id="aiClose">Close</button>`; $('aiClose').onclick=()=>P.classList.add('hidden'); redrawAll(); }
@@ -533,7 +546,7 @@ const dz=$('drop');['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e
 ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over');}));
 dz.addEventListener('drop',e=>ingestAll([...e.dataTransfer.files]));
 const DEMO_PACK=['01_Early_Help_letter_SCANNED.pdf','02_Email_search_results_SAR-2027-0142.eml','03_Housing_case_note.docx','04_Tenancy_file_extract_with_ID.pdf','05_Contractor_quote_commercial.pdf'];
-async function demoPack(){ try{ const files=[]; for(const n of DEMO_PACK){ const r=await fetch(BASE+'demo-pack/'+n); if(!r.ok) throw new Error('missing '+n); files.push(new File([await r.blob()],n)); } if(!window.__cloudState||!window.__cloudState.caseRow){ $('reqType').value='SAR'; $('caseRef').value='SAR-2027-0142'; } await ingestAll(files); }catch(e){ console.warn('Demo pack unavailable, using built-in sample',e); await samplePack(); } }
+async function demoPack(){ try{ const files=[]; for(const n of DEMO_PACK){ const r=await fetch(BASE+'demo-pack/'+n); if(!r.ok) throw new Error('missing '+n); files.push(new File([await r.blob()],n)); } if(!window.__cloudState||!window.__cloudState.caseRow){ $('reqType').value='SAR'; $('caseRef').value='SAR-2027-0142'; } if(!$('dataSubject').value) $('dataSubject').value='Ms Jennifer Carter, 27 Fernleigh Road, M19 3QT, jen.carter@example.com'; await ingestAll(files); }catch(e){ console.warn('Demo pack unavailable, using built-in sample',e); await samplePack(); } }
 $('sampleBtn').onclick=()=>{$('sampleBtn').disabled=true;demoPack().finally(()=>$('sampleBtn').disabled=false);};
 window.__R={S,$,esc,toast,log,me,ingest,show,renderQueue,refreshDocSel,renderReview,renderAudit,pill,libsReady};
 log(null,'Session started','Version 0.4');

@@ -243,7 +243,7 @@ async function openCase(id){
   C.caseRow=c; C.loading=true;
   R.S.docs.length=0; R.S.current=null; R.S.audit.length=0;
   $('caseRef').value=c.reference; $('caseRef').disabled=true;
-  $('reqType').value=TYPE_TO_LOCAL[c.request_type]||'FOI'; $('reqType').disabled=true;
+  $('reqType').value=TYPE_TO_LOCAL[c.request_type]||'FOI'; $('reqType').disabled=true; if(c.request_type==='SAR'&&!$('dataSubject').value&&c.requester) $('dataSubject').value=c.requester;
   const dl=daysLeft(c.due_on);
   banner.innerHTML=`<div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="small muted">${esc(c.request_type)} case</div><h2 style="margin:0">${esc(c.reference)}</h2><div>${c.requester?esc(c.requester):''}</div></div><button class="b" id="closeCase">Back to cases</button></div>
   <div style="max-width:560px;margin-top:var(--s3)">${clockHTML(c)}</div>
