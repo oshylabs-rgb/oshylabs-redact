@@ -7,3 +7,4 @@
 | Tesseract eng traineddata (4.0.0 best_int) | 4.0.0 | Apache 2.0 |
 | mammoth | 1.8.0 | BSD 2-Clause |
 | @kenjiuno/msgreader (bundled with buffer shim) | 1.22.0 | Apache 2.0 |
+| @supabase/supabase-js (UMD) | 2.119.2 | MIT |

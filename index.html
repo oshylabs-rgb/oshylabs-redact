@@ -179,11 +179,13 @@ Priya Sharma</textarea>
     <p>Released copies are rebuilt page by page as flattened images with the redacted areas burned in. No hidden text, text layer or document metadata from the original survives in the released file.</p>
     <h3>Detection in this version</h3>
     <p>A rules engine for UK personal data (with checksum validation for NHS and card numbers), a name finder, case term lists and custom rules, OCR for scanned pages and images, and an optional AI review that finds context dependent information such as health details, opinions and indirect identifiers. The estimated cost is shown before an AI review runs. Every proposal is reviewed by a person before release.</p>
+    <h3>Saved cases</h3>
+    <p>Signed-in teams get saved cases with deadline clocks (FOI and EIR 20 working days, SAR one month), shared review between officers, a four eyes rule enforced by the database, and an audit trail that cannot be edited. Case files are stored in a private, access controlled store in London.</p>
     <h3>Roadmap</h3>
-    <p>Saved cases with multi user access and Entra ID sign in; integration with document, records and legal case management systems; deadline clocks for FOI (20 working days) and SAR (one month).</p>
+    <p>Microsoft Entra ID sign in using the council's own tenant; integration with document, records and legal case management systems.</p>
     <h3>Data handling</h3>
-    <p>Documents are processed in your browser and are not uploaded or stored by Oshy Labs. Closing the tab clears the session. AI review is optional and runs only when a user clicks it: the text of each page (never the file) is sent through our London hosted function to Anthropic's Claude API for that request, under Anthropic's commercial terms, which do not use inputs to train models by default. AI processing may take place outside the UK.</p>
-    <p class="small muted">Version 0.2, November 2026. Oshy Labs Ltd, company 16883720.</p>
+    <p>Without signing in, documents are processed in your browser and are not uploaded or stored by Oshy Labs; closing the tab clears the session. When a team signs in and opens a saved case, its files are stored in that team's private area of our London database so colleagues can review and approve them. AI review is optional and runs only when a user clicks it: the text of each page (never the file) is sent through our London hosted function to Anthropic's Claude API for that request, under Anthropic's commercial terms, which do not use inputs to train models by default. AI processing may take place outside the UK.</p>
+    <p class="small muted">Version 0.3, November 2026. Oshy Labs Ltd, company 16883720.</p>
   </div>
 </section>
 </main>
@@ -207,7 +209,7 @@ window.__redactState = S;
 
 function me(){const [role,name]=$('role').value.split('|');return {role,name};}
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200);}
-function log(doc,action,detail){const u=me();S.audit.push({t:new Date(),user:u.name,role:u.role,doc:doc?doc.name:'',action,detail:detail||''});if(!$('v-audit').classList.contains('hidden'))renderAudit();}
+function log(doc,action,detail){const u=me();S.audit.push({t:new Date(),user:u.name,role:u.role,doc:doc?doc.name:'',action,detail:detail||''});if(window.__cloud)window.__cloud.log(doc,action,detail||'');if(!$('v-audit').classList.contains('hidden'))renderAudit();}
 
 // ---------- exemption codes ----------
 const CODES = {
@@ -361,6 +363,7 @@ async function ingest(file){
     for(const [i,p] of doc.pages.entries()){ const chars=p.tokens.reduce((n,t)=>n+t.text.length,0); if(chars<15){ doc.step='OCR page '+(i+1); renderQueue(); await ocrPage(p); log(doc,'OCR','Page '+(i+1)+': '+p.tokens.length+' words recognised'); } buildText(p); }
     detect(doc); doc.status='In review'; doc.step='';
     log(doc,'Auto detection',doc.hits.length+' proposed redactions across '+doc.pages.length+' page(s)');
+    if(window.__cloud) await window.__cloud.ingested(doc,file);
   }catch(e){ doc.status='Error'; doc.step=e.message; log(doc,'Error',e.message); console.error(e); }
   renderQueue(); refreshDocSel();
   return doc;
@@ -482,14 +485,14 @@ function updateButtons(){const d=cur();if(!d)return;const u=me();const open=d.hi
 
 // ---------- workflow ----------
 $('acceptAll').onclick=()=>{const d=cur();let n=0;d.hits.forEach(h=>{if(h.status==='proposed'){h.status='accepted';n++;}});log(d,'Bulk accept',n+' proposals accepted');redrawAll();};
-$('submitBtn').onclick=()=>{const d=cur();d.status='Awaiting approval';d.redactor=me().name;log(d,'Submitted for approval',d.hits.filter(h=>h.status==='accepted').length+' redactions');renderReview();toast('Sent to approver');};
-$('approveBtn').onclick=()=>{const d=cur();d.status='Approved';d.approver=me().name;log(d,'Approved','Four eyes check passed');renderReview();toast('Approved');};
-$('returnBtn').onclick=()=>{const d=cur();const why=prompt('Reason for returning','Please check page 1');if(why===null)return;d.status='Returned';log(d,'Returned to redactor',why);renderReview();};
+$('submitBtn').onclick=async()=>{const d=cur();if(window.__cloud&&!(await window.__cloud.submit(d)))return;d.status='Awaiting approval';d.redactor=me().name;log(d,'Submitted for approval',d.hits.filter(h=>h.status==='accepted').length+' redactions');renderReview();toast('Sent to approver');};
+$('approveBtn').onclick=async()=>{const d=cur();if(window.__cloud&&!(await window.__cloud.approve(d)))return;d.status='Approved';d.approver=me().name;log(d,'Approved','Four eyes check passed');renderReview();toast('Approved');};
+$('returnBtn').onclick=async()=>{const d=cur();const why=prompt('Reason for returning','Please check page 1');if(why===null)return;if(window.__cloud&&!(await window.__cloud.ret(d,why)))return;d.status='Returned';log(d,'Returned to redactor',why);renderReview();};
 $('drawBtn').onclick=()=>{S.drawMode=!S.drawMode;$('drawBtn').classList.toggle('mode-on',S.drawMode);toast(S.drawMode?'Drag on the page to redact an area':'Draw mode off');};
 $('findBtn').onclick=()=>{const d=cur();const q=$('findTxt').value.trim();if(!q)return;const re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');let n=0;
   d.pages.forEach((p,pi)=>{let m;re.lastIndex=0;while((m=re.exec(p.text))){const a=m.index,b=a+m[0].length;if(d.hits.some(h=>h.page===pi&&h.a===a&&h.b===b)){continue;}const bx=boxesFor(p,a,b);if(!bx.length)continue;d.hits.push({id:nid('h'),page:pi,a,b,text:m[0],cat:'Personal data',rule:'Redact all occurrences',method:'Search',conf:1,status:'accepted',source:'find',boxes:bx,code:codeFor(d,'Personal data')});n++;}});
   log(d,'Redact all occurrences','"'+q+'": '+n+' found');toast(n+' occurrence(s) redacted');redrawAll();};
-$('releaseBtn').onclick=()=>release(cur());
+$('releaseBtn').onclick=async()=>{const d=cur();if(window.__cloud&&!(await window.__cloud.canRelease(d)))return;await release(d);if(window.__cloud)await window.__cloud.released(d);};
 
 // ---------- AI review ----------
 let AICFG=null;
@@ -575,7 +578,9 @@ const dz=$('drop');['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e
 ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over');}));
 dz.addEventListener('drop',e=>ingestAll([...e.dataTransfer.files]));
 $('sampleBtn').onclick=()=>{$('sampleBtn').disabled=true;samplePack().finally(()=>$('sampleBtn').disabled=false);};
-log(null,'Session started','Version 0.2');
+window.__R={S,$,esc,toast,log,me,ingest,show,renderQueue,refreshDocSel,renderReview,renderAudit,pill,libsReady};
+log(null,'Session started','Version 0.3');
+{const cs=document.createElement('script');cs.src=BASE+'cloud.js';document.body.appendChild(cs);}
 libsReady.catch(e=>{toast(e.message);});
 })();
 </script>
