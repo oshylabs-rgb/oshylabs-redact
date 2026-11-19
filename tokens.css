@@ -6,14 +6,14 @@
 
 :root{
   /* Colour: ink, paper and one working blue. Contrast on paper noted. */
-  --ink:#0b0c0c;          /* 19.8:1 body text, primary buttons, redaction bars */
-  --ink-2:#3d4246;        /* 10.4:1 secondary text */
+  --ink:#0b0c0c;          /* 19.6:1 body text, primary buttons, redaction bars */
+  --ink-2:#3d4246;        /* 10.2:1 secondary text */
   --ink-3:#5c6166;        /* 6.3:1 hints, meta (never below this) */
   --paper:#ffffff;
   --page:#f3f2f1;         /* app background */
-  --rule:#b1b4b6;         /* table and field borders, 3:1 against paper for UI boundaries */
+  --rule:#b1b4b6;         /* decorative dividers only (2.1:1); form fields use ink borders */
   --rule-soft:#d8dadc;
-  --link:#1d4f91;         /* 8.3:1 links, selected nav, info */
+  --link:#1d4f91;         /* 8.1:1 links, selected nav, info */
   --link-hover:#0f2f5c;
   --focus:#ffdd00;        /* focus ring fill */
   --mark:rgba(255,221,0,.45); /* proposed redaction highlight on the page */
