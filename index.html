@@ -89,8 +89,8 @@ h3{font-size:13px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;
       <button class="b" id="sampleBtn">Load sample council pack</button>
     </div>
     <div class="drop" id="drop">
-      <p><b>Drop files here</b> or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">choose files<input type="file" id="file" multiple accept=".pdf,.png,.jpg,.jpeg,.eml,.txt" class="hidden"></label></p>
-      <p class="small">PDF (text or scanned), images (PNG, JPG), emails (.eml) and text. Bulk upload supported. Files are processed in this browser and are not uploaded anywhere.</p>
+      <p><b>Drop files here</b> or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">choose files<input type="file" id="file" multiple accept=".pdf,.png,.jpg,.jpeg,.eml,.msg,.docx,.txt" class="hidden"></label></p>
+      <p class="small">PDF (text or scanned), Word (.docx), Outlook (.msg) and .eml emails, images (PNG, JPG) and text. Bulk upload supported. Files are processed in this browser and are not uploaded anywhere.</p>
     </div>
   </div>
   <div class="card">
@@ -112,6 +112,7 @@ h3{font-size:13px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;
       </div>
     </div>
     <div class="row" style="margin-top:10px">
+      <button class="b" id="aiBtn" title="Second pass for context the rules miss">AI review</button>
       <button class="b" id="acceptAll">Accept all proposed</button>
       <button class="b" id="submitBtn">Submit for approval</button>
       <button class="b" id="approveBtn">Approve</button>
@@ -119,6 +120,7 @@ h3{font-size:13px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;
       <button class="b p" id="releaseBtn">Release redacted copy</button>
       <span id="qa" class="small"></span>
     </div>
+    <div id="aiPanel" class="notice hidden"></div>
     <div id="releaseOut" class="row" style="margin-top:10px"></div>
   </div>
   <div class="grid">
@@ -176,12 +178,12 @@ Priya Sharma</textarea>
     <h3>How redaction is made safe</h3>
     <p>Released copies are rebuilt page by page as flattened images with the redacted areas burned in. No hidden text, text layer or document metadata from the original survives in the released file.</p>
     <h3>Detection in this version</h3>
-    <p>This prototype uses a rules engine for UK personal data (with checksum validation for NHS and card numbers), a name finder, case term lists and custom rules, plus OCR for scanned pages and images. Every proposal is reviewed by a person before release.</p>
+    <p>A rules engine for UK personal data (with checksum validation for NHS and card numbers), a name finder, case term lists and custom rules, OCR for scanned pages and images, and an optional AI review that finds context dependent information such as health details, opinions and indirect identifiers. The estimated cost is shown before an AI review runs. Every proposal is reviewed by a person before release.</p>
     <h3>Roadmap</h3>
-    <p>AI detection of context dependent information (health, opinions, third party references) with the cost per page shown before a batch runs; Word and Outlook formats; saved cases with multi user access and Entra ID sign in; integration with document, records and legal case management systems; deadline clocks for FOI (20 working days) and SAR (one month).</p>
+    <p>Saved cases with multi user access and Entra ID sign in; integration with document, records and legal case management systems; deadline clocks for FOI (20 working days) and SAR (one month).</p>
     <h3>Data handling</h3>
-    <p>In this prototype all processing happens in your browser. Documents are not uploaded or stored by Oshy Labs. Closing the tab clears the session.</p>
-    <p class="small muted">Prototype v0.1, November 2026. Oshy Labs Ltd, company 16883720.</p>
+    <p>Documents are processed in your browser and are not uploaded or stored by Oshy Labs. Closing the tab clears the session. AI review is optional and runs only when a user clicks it: the text of each page (never the file) is sent through our London hosted function to Anthropic's Claude API for that request, under Anthropic's commercial terms, which do not use inputs to train models by default. AI processing may take place outside the UK.</p>
+    <p class="small muted">Version 0.2, November 2026. Oshy Labs Ltd, company 16883720.</p>
   </div>
 </section>
 </main>
@@ -189,14 +191,12 @@ Priya Sharma</textarea>
 
 <script>
 (function(){
-const LIB = window.REDACT_LIB_BASE || 'https://cdn.jsdelivr.net/npm/';
-const SCRIPTS = window.REDACT_SCRIPTS || [
-  LIB+'pdfjs-dist@3.11.174/build/pdf.min.js',
-  LIB+'pdf-lib@1.17.1/dist/pdf-lib.min.js',
-  LIB+'tesseract.js@5.1.1/dist/tesseract.min.js'
-];
+const BASE = location.pathname.indexOf('/redact')===0 ? '/redact/' : '/';
+const VEND = window.REDACT_VENDOR || (BASE+'vendor/');
+const API = window.REDACT_API!==undefined ? window.REDACT_API : (BASE==='/redact/' ? '/redact' : '');
+const SCRIPTS = [VEND+'pdf.min.js',VEND+'pdf-lib.min.js',VEND+'tesseract.min.js',VEND+'mammoth.browser.min.js',VEND+'msgreader.min.js'];
 let libsReady = Promise.all(SCRIPTS.map(src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Could not load '+src));document.head.appendChild(s);})))
-  .then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc = window.REDACT_PDF_WORKER || LIB+'pdfjs-dist@3.11.174/build/pdf.worker.min.js';});
+  .then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc = VEND+'pdf.worker.min.js';});
 
 const RENDER_SCALE = 1.5;
 const $ = id=>document.getElementById(id);
@@ -221,7 +221,7 @@ function codeFor(doc,cat){const m=CODES[doc.reqType]||CODES.FOI;return m[cat]||m
 // ---------- rules ----------
 function luhn(d){let s=0,alt=false;for(let i=d.length-1;i>=0;i--){let n=+d[i];if(alt){n*=2;if(n>9)n-=9;}s+=n;alt=!alt;}return s%10===0;}
 function nhsOk(d){if(d.length!==10)return false;let s=0;for(let i=0;i<9;i++)s+=(+d[i])*(10-i);let c=11-(s%11);if(c===11)c=0;if(c===10)return false;return c===+d[9];}
-const STOP = new Set(('Manchester City Council Dear Kind Regards Yours Sincerely Faithfully Street Road Lane Avenue Close Drive Court House Town Hall Extension Freedom Information Act Data Protection Request Subject Access Team Officer Service Services Department Social Care Housing Legal Children Adult Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December United Kingdom Greater Thank You Please Reference Case Notes Note Meeting Minutes Report Summary Page Private Confidential Official Sensitive Contract Supplier Invoice Payment Total From Sent To Cc Subject Date Re Fw Ltd Limited Borough North South East West Central Support Manager Director Head Lead Senior Assistant Visit Home Assessment Review Plan Council Tax Benefit Benefits Tenancy Repairs Health School Primary Academy Hospital Police Greater Mill Lane Oak Park New Old').split(' '));
+const STOP = new Set(('Manchester City Council Dear Kind Regards Yours Sincerely Faithfully Street Road Lane Avenue Close Drive Court House Town Hall Extension Freedom Information Act Data Protection Request Subject Access Team Officer Service Services Department Social Care Housing Legal Children Adult Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December United Kingdom Greater Thank You Please Reference Case Notes Note Meeting Minutes Report Summary Page Private Confidential Official Sensitive Contract Supplier Invoice Payment Total From Sent To Cc Subject Date Re Fw Ltd Limited Borough North South East West Central Support Manager Director Head Lead Senior Assistant Visit Home Assessment Review Plan Council Tax Benefit Benefits Tenancy Repairs Health School Primary Academy Hospital Police Greater Mill Lane Oak Park New Old Mother Father Son Daughter Client Tenant Neighbour Visit Referral Child Parent Carer Mobile Address Concerns Next Ref Housing Officer Dear Hello Thanks').split(' '));
 const RULES = [
  {id:'email',label:'Email address',cat:'Personal data',method:'Pattern',conf:.98,on:true,re:/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g},
  {id:'phone',label:'UK phone number',cat:'Personal data',method:'Pattern',conf:.9,on:true,re:/(?:\+44\s?7\d{3}|\b07\d{3})\s?\d{3}\s?\d{3}\b|(?:\+44\s?|\b0)(?:1\d{2,3}|2\d|3\d{2})\s?\d{3,4}\s?\d{3,4}\b/g},
@@ -257,7 +257,7 @@ function boxesFor(page,a,b){const bx=[];for(const t of page.tokens){if(t.end<=a|
   return bx;}
 
 function detect(doc){
-  const keep=doc.hits.filter(h=>h.source==='manual'||h.source==='find'||h.status!=='proposed');
+  const keep=doc.hits.filter(h=>h.source==='manual'||h.source==='find'||h.source==='ai'||h.status!=='proposed');
   const seen=new Set(keep.map(h=>h.page+':'+h.a+':'+h.b));
   const out=keep.slice();
   doc.pages.forEach((page,pi)=>{
@@ -269,7 +269,7 @@ function detect(doc){
         let txt=m[0],a=m.index;
         if(r.group){txt=m[r.group];if(!txt)continue;a=m.index+m[0].indexOf(txt);}
         const b=a+txt.length;
-        if(r.check&&!r.check(txt))continue;
+        if(r.check&&!r.check(txt)){ if(r.id==='name') r.re.lastIndex=m.index+1; continue; }
         if(covered.some(c=>a>=c[0]&&b<=c[1]&&c[2]>=r.conf))continue;
         const key=pi+':'+a+':'+b;
         if(seen.has(key)){const ex=out.find(h=>h.source==='auto'&&h.status==='proposed'&&h.page===pi&&h.a===a&&h.b===b);if(ex&&r.conf>ex.conf)Object.assign(ex,{cat:r.cat,rule:r.label,method:r.method,conf:r.conf,code:codeFor(doc,r.cat)});continue;}
@@ -307,7 +307,7 @@ async function pdfPages(bytes){
 }
 let ocrWorker=null;
 async function getOcr(){ if(ocrWorker) return ocrWorker;
-  const opts=window.REDACT_TESS_OPTS||{};
+  const opts={workerPath:VEND+'worker.min.js',corePath:VEND+'tesseract-core',langPath:VEND+'lang',workerBlobURL:false};
   ocrWorker=await Tesseract.createWorker('eng',1,opts); return ocrWorker; }
 async function ocrPage(page,setStatus){
   setStatus&&setStatus('OCR');
@@ -329,6 +329,12 @@ function parseEml(raw){
   body=body.replace(/=\r?\n/g,'').replace(/=([0-9A-F]{2})/g,(m,x)=>String.fromCharCode(parseInt(x,16)));
   return ['From: '+(h.from||''),'To: '+(h.to||''),(h.cc?'Cc: '+h.cc:null),'Date: '+(h.date||''),'Subject: '+(h.subject||''),'',body.trim()].filter(x=>x!==null).join('\n');
 }
+function parseMsg(buf){
+  const r=new MsgReader(buf); const f=r.getFileData()||{};
+  const rc=(f.recipients||[]).map(x=>(x.name||'')+(x.email?' <'+x.email+'>':'')).join('; ');
+  const att=(f.attachments||[]).map(a=>a.fileName||a.name).filter(Boolean);
+  return ['From: '+(f.senderName||'')+(f.senderEmail?' <'+f.senderEmail+'>':''),'To: '+rc,'Date: '+(f.messageDeliveryTime||f.clientSubmitTime||''),'Subject: '+(f.subject||''),'',String(f.body||'').trim(),att.length?'\nAttachments: '+att.join(', '):''].join('\n');
+}
 async function textToPdf(text,title){
   const {PDFDocument,StandardFonts,rgb}=PDFLib; const pdf=await PDFDocument.create(); const font=await pdf.embedFont(StandardFonts.Helvetica); const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
   const W=595,H=842,M=56,size=10.5,lh=15; let page=pdf.addPage([W,H]); let y=H-M;
@@ -349,7 +355,9 @@ async function ingest(file){
     const ext=file.name.toLowerCase().split('.').pop();
     if(ext==='pdf') doc.pages=await pdfPages(new Uint8Array(await file.arrayBuffer()));
     else if(['png','jpg','jpeg'].includes(ext)) doc.pages=await imagePage(file);
-    else { let raw=await file.text(); if(ext==='eml') raw=parseEml(raw); doc.pages=await pdfPages(await textToPdf(raw,file.name)); doc.converted=true; }
+    else if(ext==='docx'){ const r=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()}); doc.pages=await pdfPages(await textToPdf(r.value,file.name)); doc.converted='Word converted'; }
+    else if(ext==='msg'){ doc.pages=await pdfPages(await textToPdf(parseMsg(await file.arrayBuffer()),file.name)); doc.converted='Outlook email converted'; }
+    else { let raw=await file.text(); if(ext==='eml') raw=parseEml(raw); doc.pages=await pdfPages(await textToPdf(raw,file.name)); doc.converted=ext==='eml'?'email converted':'text converted'; }
     for(const [i,p] of doc.pages.entries()){ const chars=p.tokens.reduce((n,t)=>n+t.text.length,0); if(chars<15){ doc.step='OCR page '+(i+1); renderQueue(); await ocrPage(p); log(doc,'OCR','Page '+(i+1)+': '+p.tokens.length+' words recognised'); } buildText(p); }
     detect(doc); doc.status='In review'; doc.step='';
     log(doc,'Auto detection',doc.hits.length+' proposed redactions across '+doc.pages.length+' page(s)');
@@ -412,7 +420,7 @@ function show(v){document.querySelectorAll('main>section').forEach(s=>s.classLis
 window.__show=show;
 function pill(st){const c={'In review':'rev','Returned':'rev','Awaiting approval':'apr','Approved':'apr','Released':'ok','Error':'bad'}[st]||'';return '<span class="pill '+c+'">'+esc(st)+'</span>';}
 function renderQueue(){const tb=$('queue');if(!S.docs.length){tb.innerHTML='<tr><td colspan="6" class="muted">No documents yet.</td></tr>';return;}
-  tb.innerHTML=S.docs.map(d=>`<tr><td><b>${esc(d.name)}</b>${d.converted?' <span class="small muted">(email converted)</span>':''}${d.pages.some(p=>p.ocr)?' <span class="pill">OCR</span>':''}</td><td>${esc(d.reqType)}<br><span class="small muted">${esc(d.caseRef)}</span></td><td>${d.pages.length||''}</td><td>${d.hits.filter(h=>h.status==='proposed').length}</td><td>${pill(d.status)} <span class="small muted">${esc(d.step||'')}</span></td><td>${d.pages.length?`<button class="b" data-open="${d.id}">Review</button>`:''}</td></tr>`).join('');
+  tb.innerHTML=S.docs.map(d=>`<tr><td><b>${esc(d.name)}</b>${d.converted?' <span class="small muted">('+esc(d.converted)+')</span>':''}${d.pages.some(p=>p.ocr)?' <span class="pill">OCR</span>':''}</td><td>${esc(d.reqType)}<br><span class="small muted">${esc(d.caseRef)}</span></td><td>${d.pages.length||''}</td><td>${d.hits.filter(h=>h.status==='proposed').length}</td><td>${pill(d.status)} <span class="small muted">${esc(d.step||'')}</span></td><td>${d.pages.length?`<button class="b" data-open="${d.id}">Review</button>`:''}</td></tr>`).join('');
   tb.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{S.current=b.dataset.open;show('review');});}
 function refreshDocSel(){const s=$('docSel');s.innerHTML=S.docs.filter(d=>d.pages.length).map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('');if(S.current)s.value=S.current;}
 function cur(){return S.docs.find(d=>d.id===(S.current||$('docSel').value));}
@@ -468,7 +476,7 @@ function updateButtons(){const d=cur();if(!d)return;const u=me();const open=d.hi
   $('approveBtn').disabled=d.status!=='Awaiting approval'||u.role==='Redactor'||u.name===d.redactor;
   $('returnBtn').disabled=d.status!=='Awaiting approval'||u.role==='Redactor';
   $('releaseBtn').disabled=d.status!=='Approved';
-  $('drawBtn').disabled=!editable(d);$('findBtn').disabled=!editable(d);
+  $('drawBtn').disabled=!editable(d);$('findBtn').disabled=!editable(d);$('aiBtn').disabled=!editable(d);
   $('qa').innerHTML=red?(open?`<span style="color:var(--warn)">QA check: ${open} proposal(s) still to review before submission.</span>`:'<span style="color:var(--ok)">QA check passed: every proposal reviewed.</span>'):
    d.status==='Awaiting approval'?(u.name===d.redactor?'<span class="muted">Four eyes rule: a different person must approve.</span>':''):'';}
 
@@ -482,6 +490,31 @@ $('findBtn').onclick=()=>{const d=cur();const q=$('findTxt').value.trim();if(!q)
   d.pages.forEach((p,pi)=>{let m;re.lastIndex=0;while((m=re.exec(p.text))){const a=m.index,b=a+m[0].length;if(d.hits.some(h=>h.page===pi&&h.a===a&&h.b===b)){continue;}const bx=boxesFor(p,a,b);if(!bx.length)continue;d.hits.push({id:nid('h'),page:pi,a,b,text:m[0],cat:'Personal data',rule:'Redact all occurrences',method:'Search',conf:1,status:'accepted',source:'find',boxes:bx,code:codeFor(d,'Personal data')});n++;}});
   log(d,'Redact all occurrences','"'+q+'": '+n+' found');toast(n+' occurrence(s) redacted');redrawAll();};
 $('releaseBtn').onclick=()=>release(cur());
+
+// ---------- AI review ----------
+let AICFG=null;
+async function aiConfig(){ if(AICFG) return AICFG; try{ const r=await fetch(API+'/api/config'); AICFG=await r.json(); }catch(e){ AICFG={ai:false,error:true}; } return AICFG; }
+function usd(x){ return '$'+(x<0.01? x.toFixed(4) : x.toFixed(2)); }
+$('aiBtn').onclick=async()=>{ const d=cur(); const P=$('aiPanel'); P.classList.remove('hidden'); P.innerHTML='Checking AI review...';
+  const c=await aiConfig();
+  if(!c.ai){ P.innerHTML='AI review is not switched on for this workspace yet. The rules engine and OCR still run. <button class="b" id="aiClose">Close</button>'; $('aiClose').onclick=()=>P.classList.add('hidden'); return; }
+  const chars=d.pages.reduce((n,p)=>n+Math.min(20000,p.text.length),0); const inTok=Math.ceil(chars/4)+450*d.pages.length, outTok=350*d.pages.length;
+  const est=(inTok*c.priceInPerMTok+outTok*c.priceOutPerMTok)/1e6;
+  P.innerHTML=`<b>AI review</b>: ${d.pages.length} page(s), about ${inTok.toLocaleString('en-GB')} tokens in. Estimated cost <b>${usd(est)}</b> (${usd(est/Math.max(1,d.pages.length))} per page, model ${esc(c.model)}). Only page text is sent, never the file. <button class="b p" id="aiGo">Run AI review</button> <button class="b" id="aiCancel">Cancel</button>`;
+  $('aiCancel').onclick=()=>P.classList.add('hidden');
+  $('aiGo').onclick=()=>runAi(d,est);
+};
+async function runAi(d,est){ const P=$('aiPanel'); let cost=0,n=0;
+  for(const [pi,p] of d.pages.entries()){ P.innerHTML='AI review: page '+(pi+1)+' of '+d.pages.length+'...';
+    try{ const r=await fetch(API+'/api/detect',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:p.text.slice(0,20000),reqType:d.reqType})});
+      const j=await r.json(); if(!r.ok) throw new Error(j.error||r.status); cost+=j.costUsd||0;
+      for(const it of j.items||[]){ let from=0,ix; const low=p.text; while((ix=low.indexOf(it.text,from))>=0){ from=ix+it.text.length; const a=ix,b=ix+it.text.length;
+          if(d.hits.some(h=>h.page===pi&&h.a<=a&&h.b>=b))continue; const bx=boxesFor(p,a,b); if(!bx.length)continue;
+          const cat=Object.keys(CODES.FOI).includes(it.category)?it.category:'Personal data';
+          d.hits.push({id:nid('h'),page:pi,a,b,text:it.text,cat,rule:'AI: '+(it.reason||'context'),method:'AI review',conf:.8,status:'proposed',source:'ai',boxes:bx,code:codeFor(d,cat)}); n++; } }
+    }catch(e){ P.innerHTML='AI review stopped on page '+(pi+1)+': '+esc(e.message)+'. Rules results are unaffected.'; log(d,'AI review failed','Page '+(pi+1)+': '+e.message); redrawAll(); return; } }
+  log(d,'AI review',n+' extra proposals, actual cost '+usd(cost)+' (estimate '+usd(est)+')');
+  P.innerHTML=`AI review added <b>${n}</b> proposal(s) for review. Actual cost ${usd(cost)}. <button class="b" id="aiClose">Close</button>`; $('aiClose').onclick=()=>P.classList.add('hidden'); redrawAll(); }
 $('docSel').onchange=()=>{S.current=$('docSel').value;S.selHit=null;renderReview();};
 $('hitFilter').onchange=renderHits;
 $('role').onchange=()=>{log(null,'User switched',me().name+' as '+me().role);if(!$('v-review').classList.contains('hidden'))renderReview();};
@@ -542,7 +575,7 @@ const dz=$('drop');['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e
 ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over');}));
 dz.addEventListener('drop',e=>ingestAll([...e.dataTransfer.files]));
 $('sampleBtn').onclick=()=>{$('sampleBtn').disabled=true;samplePack().finally(()=>$('sampleBtn').disabled=false);};
-log(null,'Session started','Prototype v0.1');
+log(null,'Session started','Version 0.2');
 libsReady.catch(e=>{toast(e.message);});
 })();
 </script>
