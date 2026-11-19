@@ -70,7 +70,7 @@ module.exports = async (req, res) => {
       if (!/^[0-9a-f-]{36}$/i.test(parts[1])) return res.status(400).json({ error: 'bad_request', message: 'document_id must be a UUID' });
       return res.status(200).json(await rpc('api_get_release', { p_key: key, p_document: parts[1] }));
     }
-    return res.status(404).json({ error: 'not_found', message: 'Unknown endpoint. See /api-docs.html' });
+    return res.status(404).json({ error: 'not_found', message: 'Unknown endpoint. See /api-docs.html', method: req.method, path: parts.join('/') });
   } catch (e) {
     return res.status(e.status || 500).json({ error: e.code || 'error', message: e.message });
   }
