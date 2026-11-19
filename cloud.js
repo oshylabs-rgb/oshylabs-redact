@@ -50,6 +50,13 @@ sec.innerHTML = `
     <button class="b p" id="ncAdd">Create case</button>
   </div>
 </div>
+<div class="card hidden" id="apiCard">
+  <h2>Integrations</h2>
+  <p class="small">Let your case management, records or legal system send documents into Redact and collect the released copy. <a href="${BASE}api-docs.html" target="_blank" rel="noopener">API reference</a></p>
+  <div id="apiKeys" class="small"></div>
+  <div class="row" style="margin-top:10px"><input id="akName" placeholder="Which system, e.g. Civica APP" size="28"><button class="b" id="akAdd">Create API key</button></div>
+  <div id="akOut" class="notice hidden"></div>
+</div>
 <div class="card hidden" id="teamCard">
   <h2>Team</h2>
   <div id="teamRows" class="small"></div>
@@ -154,9 +161,10 @@ function renderWorkspace(){
   W.innerHTML=`<div class="row"><h2 style="margin:0">${esc(C.org.name)}</h2><span class="small muted">Your roles: ${esc(C.roles.join(', '))}</span></div>`;
   $('newCaseCard').classList.toggle('hidden', !(C.roles.includes('redactor')||C.roles.includes('admin')));
   $('teamCard').classList.toggle('hidden', !C.roles.includes('admin'));
+  $('apiCard').classList.toggle('hidden', !C.roles.includes('admin'));
   if(!$('ncRecv').value) $('ncRecv').value = iso(new Date());
   updDue();
-  loadCases(); if(C.roles.includes('admin')) loadTeam();
+  loadCases(); if(C.roles.includes('admin')){ loadTeam(); loadKeys(); }
 }
 
 function updDue(){ const d=dueFor($('ncType').value,$('ncRecv').value||iso(new Date())); $('ncDue').textContent = d ? 'Due '+new Date(d+'T12:00:00').toLocaleDateString('en-GB') : 'No statutory deadline'; }
@@ -204,6 +212,25 @@ $('tmAdd').onclick = async()=>{
   if(error) return fail(error); toast('Added'); $('tmEmail').value=''; loadTeam();
 };
 
+async function loadKeys(){
+  const { data, error } = await C.sb.from('api_keys').select('id,name,key_prefix,created_at,revoked_at').eq('org_id', C.org.id).order('created_at');
+  if(error) return fail(error);
+  $('apiKeys').innerHTML = (data||[]).map(k=>`<div class="row" style="gap:8px">${esc(k.name)} <code>${esc(k.key_prefix)}...</code> <span class="muted">${new Date(k.created_at).toLocaleDateString('en-GB')}</span> ${k.revoked_at?'<span class="muted">Revoked</span>':`<button class="b" data-revoke="${k.id}">Revoke</button>`}</div>`).join('') || '<span class="muted">No API keys yet.</span>';
+  $('apiKeys').querySelectorAll('[data-revoke]').forEach(b=>b.onclick=async()=>{ if(!confirm('Revoke this key? Systems using it will stop working.')) return; const r=await C.sb.from('api_keys').update({revoked_at:new Date().toISOString()}).eq('id',b.dataset.revoke); if(r.error) return fail(r.error); await audit({}, 'api.key.revoked', b.dataset.revoke); loadKeys(); });
+}
+$('akAdd').onclick = async()=>{
+  const name=$('akName').value.trim(); if(!name) return toast('Name the system this key is for');
+  const A='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; const rnd=crypto.getRandomValues(new Uint8Array(40));
+  const key='rk_'+Array.from(rnd,x=>A[x%A.length]).join('');
+  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))),b=>b.toString(16).padStart(2,'0')).join('');
+  const r=await C.sb.from('api_keys').insert({ org_id:C.org.id, name, key_hash:hash, key_prefix:key.slice(0,9) });
+  if(r.error) return fail(r.error);
+  await audit({}, 'api.key.created', name);
+  $('akOut').classList.remove('hidden');
+  $('akOut').innerHTML=`<b>Copy this key now.</b> It is shown once and stored only as a fingerprint.<br><code style="user-select:all;word-break:break-all">${key}</code>`;
+  $('akName').value=''; loadKeys();
+};
+
 // ---------- open a case: download its files, rebuild review state ----------
 async function openCase(id){
   const c = C.cases.find(x=>x.id===id) || (await C.sb.from('cases').select('*').eq('id',id).single()).data;
@@ -223,7 +250,11 @@ async function openCase(id){
     if(error) throw error;
     for(const row of docs||[]){
       if(!row.storage_path) continue;
-      const { data:blob, error:e2 } = await C.sb.storage.from(BUCKET).download(row.storage_path);
+      let blob, e2;
+      if(row.storage_path.startsWith('db:')){
+        const r2 = await C.sb.from('api_files').select('content,content_type').eq('id', row.storage_path.slice(3)).single();
+        e2 = r2.error; if(!e2){ const hex=String(r2.data.content).replace(/^\\x/,''); const u=new Uint8Array(hex.length/2); for(let i=0;i<u.length;i++) u[i]=parseInt(hex.substr(i*2,2),16); blob=new Blob([u],{type:r2.data.content_type||''}); }
+      } else { const r2 = await C.sb.storage.from(BUCKET).download(row.storage_path); blob=r2.data; e2=r2.error; }
       if(e2){ toast('Could not load '+row.file_name); continue; }
       const file = new File([blob], row.file_name, {type:blob.type});
       file.__cloudRow = row;
@@ -320,6 +351,14 @@ const cloud = {
     const r = await C.sb.from('documents').update({ status:'released' }).eq('id', d.cloud.id);
     if(r.error){ fail(r.error); return; }
     d.cloud.status='released';
+    if(d.output){
+      let hex='\\x'; const b=d.output; const H='0123456789abcdef'; const parts=[]; for(let i=0;i<b.length;i++){ parts.push(H[b[i]>>4]+H[b[i]&15]); } hex+=parts.join('');
+      const acc=d.hits.filter(h=>h.status==='accepted');
+      const rows=[['Case','Document','Page','Category','Exemption','Detected by','Redactor','Approver']].concat(acc.map(h=>[d.caseRef,d.name,h.page+1,h.cat,h.code,h.rule,d.redactor||'',d.approver||'']));
+      const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+      const ins = await C.sb.from('releases').insert({ document_id:d.cloud.id, org_id:C.org.id, pdf:hex, schedule_csv:csv, redaction_count:acc.length });
+      if(ins.error) console.warn('release store', ins.error.message);
+    }
     const { data } = await C.sb.from('documents').select('status').eq('case_id', C.caseRow.id);
     if(data && data.length && data.every(x=>x.status==='released')) await C.sb.from('cases').update({ status:'released' }).eq('id', C.caseRow.id);
   }

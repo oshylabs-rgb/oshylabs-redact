@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>API reference | Oshy Labs Redact</title>
+<style>
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#0b0c0c;background:#fff}
+main{max-width:860px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:32px;margin:0 0 8px}h2{font-size:22px;margin:36px 0 8px;padding-top:16px;border-top:1px solid #b1b4b6}
+code,pre{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre{background:#f3f2f1;border-left:5px solid #0b0c0c;padding:12px 14px;overflow:auto}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #b1b4b6;vertical-align:top}
+.verb{display:inline-block;min-width:52px;font-weight:700}
+a{color:#1d4f91}a:focus{outline:3px solid #ffbf47;outline-offset:0}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">Back to Redact</a></p>
+<h1>Redact API, version 1</h1>
+<p>Use the API to send documents into Redact from a case management, records or legal system, and to collect the released copy and its redaction schedule. Redaction officers still review and a second officer still approves every document. The API cannot skip either step.</p>
+
+<h2>Authentication</h2>
+<p>An admin creates a key in Redact under <b>Cases, Integrations</b>. The key is shown once. Send it on every request:</p>
+<pre>Authorization: Bearer rk_your_key</pre>
+<p>Keys belong to one council workspace. Revoke a key in the same place. Every API action is written to the case audit trail as "Integration API".</p>
+
+<h2>Base URL</h2>
+<pre>https://oshylabs-redact.vercel.app/api/v1</pre>
+
+<h2>Endpoints</h2>
+<table>
+<tr><th>Request</th><th>What it does</th></tr>
+<tr><td><span class="verb">POST</span><code>/cases</code></td><td>Create a case, or return the existing one with the same reference. Sets the statutory due date: SAR one calendar month, FOI and EIR 20 working days (weekends excluded; add bank holidays in your own system if needed).</td></tr>
+<tr><td><span class="verb">GET</span><code>/cases/{reference}</code></td><td>Case status, due date and its documents.</td></tr>
+<tr><td><span class="verb">POST</span><code>/cases/{reference}/documents</code></td><td>Add a document to the case for review. PDF, Word, Outlook .msg, .eml, PNG, JPG or text, up to 3 MB per request.</td></tr>
+<tr><td><span class="verb">GET</span><code>/documents/{document_id}/release</code></td><td>Collect the released, flattened PDF and the redaction schedule once a second officer has approved and released it.</td></tr>
+</table>
+
+<h2>Create a case</h2>
+<pre>curl -X POST https://oshylabs-redact.vercel.app/api/v1/cases \
+  -H "Authorization: Bearer rk_your_key" -H "Content-Type: application/json" \
+  -d '{"reference":"SAR-2027-0142","request_type":"SAR","requester":"Ms J. Carter","received_on":"2027-01-11"}'</pre>
+<pre>{"case_id":"...","reference":"SAR-2027-0142","due_on":"2027-02-11"}</pre>
+<p><code>request_type</code> is one of SAR, FOI, EIR, Legal, Other. <code>received_on</code> defaults to today.</p>
+
+<h2>Add a document</h2>
+<pre>curl -X POST https://oshylabs-redact.vercel.app/api/v1/cases/SAR-2027-0142/documents \
+  -H "Authorization: Bearer rk_your_key" -H "Content-Type: application/json" \
+  -d '{"file_name":"case_note.pdf","content_type":"application/pdf","content_base64":"JVBERi0x..."}'</pre>
+<pre>{"document_id":"...","case_reference":"SAR-2027-0142","status":"new"}</pre>
+
+<h2>Check a case</h2>
+<pre>curl https://oshylabs-redact.vercel.app/api/v1/cases/SAR-2027-0142 -H "Authorization: Bearer rk_your_key"</pre>
+<p>Document status moves through new, in_review, submitted, approved or returned, then released.</p>
+
+<h2>Collect the release</h2>
+<pre>curl https://oshylabs-redact.vercel.app/api/v1/documents/{document_id}/release -H "Authorization: Bearer rk_your_key"</pre>
+<pre>{"document_id":"...","released_at":"...","redaction_count":19,"pdf_base64":"JVBERi0x...","schedule_csv":"\"Case\",\"Document\",\"Page\",..."}</pre>
+
+<h2>Errors</h2>
+<table>
+<tr><th>Status</th><th>Code</th><th>Meaning</th></tr>
+<tr><td>400</td><td>bad_request</td><td>A required field is missing or a value is not allowed.</td></tr>
+<tr><td>401</td><td>invalid_api_key</td><td>The key is missing, wrong or revoked.</td></tr>
+<tr><td>404</td><td>case_not_found, not_released</td><td>No such case for this workspace, or the document has not been released.</td></tr>
+</table>
+
+<h2>Data handling</h2>
+<p>Files sent through the API are stored in the council's workspace in our London database, readable only by that council's signed-in team. Keys are stored only as SHA-256 fingerprints.</p>
+<p><small>Oshy Labs Ltd, company 16883720. API version 1, November 2026.</small></p>
+</main>
+</body>
+</html>
