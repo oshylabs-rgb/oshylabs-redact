@@ -30,7 +30,7 @@ sec.innerHTML = `
 <div class="card" id="wsCard"></div>
 <div class="card">
   <div class="row"><h2 style="margin:0">Cases</h2><span class="muted small" id="caseCount"></span>
-    <select id="caseFilter" style="margin-left:auto"><option value="open">Open</option><option value="all">All</option><option value="released">Released</option></select></div>
+    <select id="caseFilter" style="margin-left:auto" aria-label="Show cases"><option value="open">Open</option><option value="all">All</option><option value="released">Released</option></select></div>
   <table style="margin-top:10px"><thead><tr><th>Reference</th><th>Type</th><th>Requester</th><th>Received</th><th>Statutory clock</th><th>Status</th><th>Documents</th><th></th></tr></thead><tbody id="caseRows"></tbody></table>
 </div>
 <div class="card" id="newCaseCard">
@@ -48,15 +48,15 @@ sec.innerHTML = `
   <h2>Integrations</h2>
   <p class="small">Let your case management, records or legal system send documents into Redact and collect the released copy. <a href="${BASE}api-docs.html" target="_blank" rel="noopener">API reference</a></p>
   <div id="apiKeys" class="small"></div>
-  <div class="row" style="margin-top:10px"><input id="akName" placeholder="Which system, e.g. Civica APP" size="28"><button class="b" id="akAdd">Create API key</button></div>
+  <div class="row" style="margin-top:10px"><input id="akName" aria-label="System name" placeholder="Which system, e.g. Civica APP" size="28"><button class="b" id="akAdd">Create API key</button></div>
   <div id="akOut" class="notice hidden"></div>
 </div>
 <div class="card hidden" id="teamCard">
   <h2>Team</h2>
   <div id="teamRows" class="small"></div>
   <div class="row" style="margin-top:10px">
-    <input id="tmEmail" placeholder="colleague@council.gov.uk" size="28">
-    <select id="tmRole"><option value="redactor">Redaction officer</option><option value="approver">Approver</option><option value="auditor">Auditor (read only)</option><option value="admin">Admin</option></select>
+    <input id="tmEmail" type="email" aria-label="Colleague email" placeholder="colleague@council.gov.uk" size="28">
+    <select id="tmRole" aria-label="Role"><option value="redactor">Redaction officer</option><option value="approver">Approver</option><option value="auditor">Auditor (read only)</option><option value="admin">Admin</option></select>
     <button class="b" id="tmAdd">Add to team</button>
     <span class="small muted">They must sign in once before you can add them.</span>
   </div>
@@ -108,7 +108,7 @@ function openSignIn(){
   const p=document.createElement('div'); p.id='signPanel';
   p.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-labelledby="siH"><h2 id="siH">Sign in to saved cases</h2>
   <p class="small">Enter your work email. We'll send you a sign-in link. No password needed.</p>
-  <div class="row"><input type="email" id="siEmail" placeholder="name@council.gov.uk" style="flex:1" autocomplete="email"><button class="b p" id="siGo">Send link</button></div>
+  <div class="row"><input type="email" id="siEmail" aria-label="Work email" placeholder="name@council.gov.uk" style="flex:1" autocomplete="email"><button class="b p" id="siGo">Send link</button></div>
   <p class="small muted" id="siMsg"></p><div class="row"><button class="b" id="siClose" style="margin-left:auto">Close</button></div></div>`;
   document.body.appendChild(p);
   $('siEmail').focus();
@@ -156,7 +156,7 @@ function renderWorkspace(){
   const W=$('wsCard');
   if(!C.org){
     W.innerHTML=`<h2>Set up your team workspace</h2><p class="small">You're signed in as ${esc(C.user.email)}. Create a workspace for your council or team. You'll be its admin and can add colleagues.</p>
-    <div class="row"><input id="wsName" placeholder="e.g. Manchester City Council, Information Governance" size="44"><button class="b p" id="wsGo">Create workspace</button></div>`;
+    <div class="row"><input id="wsName" aria-label="Workspace name" placeholder="e.g. Manchester City Council, Information Governance" size="44"><button class="b p" id="wsGo">Create workspace</button></div>`;
     $('newCaseCard').classList.add('hidden'); $('teamCard').classList.add('hidden'); $('caseRows').innerHTML='';
     $('wsGo').onclick=async()=>{ const n=$('wsName').value.trim(); if(!n) return toast('Enter a name');
       const { error } = await C.sb.rpc('create_workspace', { p_name:n }); if(error) return fail(error);

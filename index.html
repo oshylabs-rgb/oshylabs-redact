@@ -78,9 +78,9 @@
     <div id="releaseOut" class="row" style="margin-top:10px"></div>
   </div>
   <div class="grid">
-    <div class="viewer" id="viewer"><p class="muted">Pick a document.</p></div>
+    <div class="viewer" id="viewer" tabindex="0" role="region" aria-label="Document pages"><p class="muted">Pick a document.</p></div>
     <div class="card side">
-      <div class="row"><h2 style="margin:0">Redactions</h2><select id="hitFilter" style="margin-left:auto"><option value="all">All</option><option value="proposed">To review</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option></select></div>
+      <div class="row"><h2 style="margin:0">Redactions</h2><select id="hitFilter" style="margin-left:auto" aria-label="Show redactions"><option value="all">All</option><option value="proposed">To review</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option></select></div>
       <p class="small muted">Yellow means proposed. Black means it will be redacted. A dashed outline means it stays visible. Select an area on the page or an item below.</p>
       <div id="hits"></div>
     </div>
@@ -94,14 +94,14 @@
     <table><thead><tr><th>On</th><th>Rule</th><th>Category</th><th>Method</th><th>Confidence</th></tr></thead><tbody id="ruleRows"></tbody></table>
     <h3>Add a custom rule</h3>
     <div class="row">
-      <input id="crLabel" placeholder="Rule name, e.g. Staff ID">
-      <input id="crPattern" placeholder="Keyword, or /regex/ e.g. /MCC\d{6}/" size="30">
-      <select id="crCat"><option>Personal data</option><option>Special category data</option><option>Commercially sensitive</option><option>Legal privilege</option><option>Law enforcement</option><option>Confidential</option></select>
+      <input id="crLabel" placeholder="Rule name, e.g. Staff ID" aria-label="Rule name">
+      <input id="crPattern" aria-label="Keyword or pattern" placeholder="Keyword, or /regex/ e.g. /MCC\d{6}/" size="30">
+      <select id="crCat" aria-label="Category"><option>Personal data</option><option>Special category data</option><option>Commercially sensitive</option><option>Legal privilege</option><option>Law enforcement</option><option>Confidential</option></select>
       <button class="b p" id="crAdd">Add rule</button>
     </div>
     <h3>Case terms</h3>
     <p class="small muted">Names and terms for this case, one per line (for example the requester, third parties, a child's school). Always proposed for redaction.</p>
-    <textarea id="caseTerms" rows="4" style="width:100%">Daniel Hughes
+    <textarea id="caseTerms" rows="4" style="width:100%" aria-label="Case terms, one per line">Daniel Hughes
 Priya Sharma</textarea>
     <h3>Exemption codes by request type</h3>
     <table id="codeTable"></table>
@@ -139,11 +139,12 @@ Priya Sharma</textarea>
     <p>Microsoft Entra ID sign in using the council's own tenant; integration with document, records and legal case management systems.</p>
     <h3>Data handling</h3>
     <p>Without signing in, documents are processed in your browser and are not uploaded or stored by Oshy Labs; closing the tab clears the session. When a team signs in and opens a saved case, its files are stored in that team's private area of our London database so colleagues can review and approve them. AI review is optional and runs only when a user clicks it: the text of each page (never the file) is sent through our London hosted function to Anthropic's Claude API for that request, under Anthropic's commercial terms, which do not use inputs to train models by default. AI processing may take place outside the UK.</p>
-    <p class="small muted">Version 0.3, November 2026. Oshy Labs Ltd, company 16883720.</p>
+    <p><a href="accessibility.html">Accessibility statement</a> · <a href="api-docs.html">API reference</a></p>
+    <p class="small muted">Version 0.4, November 2026. Oshy Labs Ltd, company 16883720.</p>
   </div>
 </section>
 </main>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function(){
@@ -388,7 +389,7 @@ function renderReview(){refreshDocSel();const d=cur();const V=$('viewer');
   $('docMeta').textContent=d.reqType+' '+d.caseRef+(d.redactor?' | redactor '+d.redactor:'')+(d.approver?' | approver '+d.approver:'');
   V.innerHTML='';const maxW=Math.min(900,V.clientWidth-30||860);
   d.pages.forEach((p,pi)=>{const k=Math.min(1,maxW/p.canvas.width);const wrap=document.createElement('div');wrap.className='pagewrap';
-    const base=document.createElement('canvas');base.width=p.canvas.width;base.height=p.canvas.height;base.style.width=p.canvas.width*k+'px';base.getContext('2d').drawImage(p.canvas,0,0);
+    const base=document.createElement('canvas');base.setAttribute('role','img');base.setAttribute('aria-label','Page '+(pi+1)+' of '+d.pages.length+', '+d.name);base.width=p.canvas.width;base.height=p.canvas.height;base.style.width=p.canvas.width*k+'px';base.getContext('2d').drawImage(p.canvas,0,0);
     const ov=document.createElement('canvas');ov.className='ov';ov.width=p.canvas.width;ov.height=p.canvas.height;ov.style.width=p.canvas.width*k+'px';ov.dataset.page=pi;
     wrap.appendChild(base);wrap.appendChild(ov);V.appendChild(wrap);drawOverlay(d,pi,ov);bindOverlay(d,pi,ov,k);});
   renderHits();updateButtons();}
@@ -416,10 +417,10 @@ function renderHits(){const d=cur();if(!d)return;const f=$('hitFilter').value;co
     <div class="row" style="gap:6px"><span class="t">${esc(h.text)}</span><span class="pill" style="margin-left:auto">p${h.page+1}</span></div>
     <div class="small muted">${esc(h.rule)} · ${Math.round(h.conf*100)}% · ${esc(h.method)}</div>
     <div class="row small" style="margin-top:4px;gap:6px">
-      <select data-cat="${h.id}" ${can?'':'disabled'}>${cats.map(c=>`<option ${c===h.cat?'selected':''}>${c}</option>`).join('')}</select>
+      <select data-cat="${h.id}" aria-label="Category for ${esc(h.text)}" ${can?'':'disabled'}>${cats.map(c=>`<option ${c===h.cat?'selected':''}>${c}</option>`).join('')}</select>
       <span class="muted">${esc(h.code)}</span></div>
     <div class="row" style="margin-top:6px;gap:6px">
-      <button class="b" data-acc="${h.id}" ${can?'':'disabled'}>Redact</button><button class="b" data-rej="${h.id}" ${can?'':'disabled'}>Keep visible</button></div></div>`).join(''):'<p class="muted small">Nothing in this view.</p>';
+      <button class="b" data-acc="${h.id}" aria-label="Redact: ${esc(h.text)}" ${can?'':'disabled'}>Redact</button><button class="b" data-rej="${h.id}" aria-label="Keep visible: ${esc(h.text)}" ${can?'':'disabled'}>Keep visible</button></div></div>`).join(''):'<p class="muted small">Nothing in this view.</p>';
   const H=$('hits');
   H.querySelectorAll('[data-hit]').forEach(el=>el.onclick=e=>{if(e.target.closest('button,select'))return;S.selHit=el.dataset.hit;redrawAll();const h=d.hits.find(x=>x.id===S.selHit);const ov=document.querySelector('canvas.ov[data-page="'+h.page+'"]');ov&&ov.parentElement.scrollIntoView({block:'center'});});
   H.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>setHit(d,b.dataset.acc,'accepted'));
@@ -501,7 +502,7 @@ window.__release=release;
 
 // ---------- rules view ----------
 function renderRules(){
-  $('ruleRows').innerHTML=RULES.concat(CUSTOM).map(r=>`<tr><td><input type="checkbox" data-rule="${r.id}" ${r.on?'checked':''}></td><td>${esc(r.label)}</td><td>${esc(r.cat)}</td><td>${esc(r.method)}</td><td>${Math.round(r.conf*100)}%</td></tr>`).join('');
+  $('ruleRows').innerHTML=RULES.concat(CUSTOM).map(r=>`<tr><td><input type="checkbox" data-rule="${r.id}" aria-label="Use rule: ${esc(r.label)}" ${r.on?'checked':''}></td><td>${esc(r.label)}</td><td>${esc(r.cat)}</td><td>${esc(r.method)}</td><td>${Math.round(r.conf*100)}%</td></tr>`).join('');
   $('ruleRows').querySelectorAll('[data-rule]').forEach(c=>c.onchange=()=>{const r=RULES.concat(CUSTOM).find(x=>x.id===c.dataset.rule);r.on=c.checked;log(null,'Rule '+(r.on?'enabled':'disabled'),r.label);rerunAll();});
   const types=Object.keys(CODES);const cats=Object.keys(CODES.FOI);
   $('codeTable').innerHTML='<tr><th>Category</th>'+types.map(t=>'<th>'+t+'</th>').join('')+'</tr>'+cats.map(c=>'<tr><td>'+c+'</td>'+types.map(t=>'<td class="small">'+esc(CODES[t][c])+'</td>').join('')+'</tr>').join('');}
@@ -533,7 +534,7 @@ const dz=$('drop');['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e
 dz.addEventListener('drop',e=>ingestAll([...e.dataTransfer.files]));
 $('sampleBtn').onclick=()=>{$('sampleBtn').disabled=true;samplePack().finally(()=>$('sampleBtn').disabled=false);};
 window.__R={S,$,esc,toast,log,me,ingest,show,renderQueue,refreshDocSel,renderReview,renderAudit,pill,libsReady};
-log(null,'Session started','Version 0.3');
+log(null,'Session started','Version 0.4');
 {const cs=document.createElement('script');cs.src=BASE+'cloud.js';document.body.appendChild(cs);}
 libsReady.catch(e=>{toast(e.message);});
 })();

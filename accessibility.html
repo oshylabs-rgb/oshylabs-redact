@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Accessibility statement | Oshy Labs Redact</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+body{margin:0;font-family:var(--font);font-size:var(--fs-md);line-height:var(--lh);color:var(--ink);background:var(--paper)}
+main{max-width:780px;margin:0 auto;padding:var(--s8) var(--s5) var(--s10)}
+h1{font-size:var(--fs-2xl);line-height:var(--lh-tight);margin:0 0 var(--s4)}
+h2{font-size:var(--fs-xl);margin:var(--s8) 0 var(--s3);padding-top:var(--s4);border-top:var(--rule-bar) solid var(--ink)}
+a{color:var(--link)}a:focus-visible{outline:var(--focus-w) solid var(--focus);box-shadow:0 0 0 6px var(--ink)}
+li{margin-bottom:var(--s2)}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">Back to Redact</a></p>
+<h1>Accessibility statement for Oshy Labs Redact</h1>
+<p>This statement applies to Oshy Labs Redact at oshylabs-redact.vercel.app, including the API reference. Oshy Labs Ltd runs the service. We want as many people as possible to be able to use it, including redaction officers who use assistive technology. For example, you should be able to:</p>
+<ul>
+<li>zoom the page up to 400% without text spilling off the screen</li>
+<li>navigate the whole service with a keyboard, with a visible focus marker</li>
+<li>use the service on a screen 360 pixels wide</li>
+<li>change colours, contrast and fonts using your browser or device settings</li>
+<li>turn off animation with your device's reduced motion setting</li>
+</ul>
+
+<h2>How accessible this service is</h2>
+<p>We believe the service meets most of the Web Content Accessibility Guidelines (WCAG) version 2.2 at AA standard. We know some parts are not fully accessible:</p>
+<ul>
+<li>Drawing a redaction box on the page needs a mouse or touch screen. The keyboard alternative is "Redact every occurrence of", which redacts a word or phrase everywhere in the document.</li>
+<li>Documents are shown as page images. Their text is read for redaction proposals, and each proposal is listed in the Redactions panel, but a screen reader cannot read the page image itself.</li>
+<li>Scanned pages rely on optical character recognition. Unclear scans may produce text that is missing or wrong.</li>
+</ul>
+
+<h2>Feedback and contact information</h2>
+<p>If you need information from this service in a different format, or you find a problem not listed here, email <a href="mailto:arnold.oshenye@oshylabs.eu">arnold.oshenye@oshylabs.eu</a>. We aim to reply within 5 working days.</p>
+
+<h2>Enforcement procedure</h2>
+<p>Public sector bodies that use this service are covered by the Public Sector Bodies (Websites and Mobile Applications) (No. 2) Accessibility Regulations 2018. The Equality and Human Rights Commission is responsible for enforcing them. If you are not happy with how a council responds to your complaint, contact the Equality Advisory and Support Service (EASS).</p>
+
+<h2>Technical information about this service's accessibility</h2>
+<p>Oshy Labs is committed to making Redact accessible, in line with the accessibility regulations above.</p>
+<h3>Compliance status</h3>
+<p>This service is partially compliant with WCAG 2.2 AA because of the issues listed under "Non-accessible content".</p>
+<h3>Non-accessible content</h3>
+<ul>
+<li>Page images of documents have no text alternative beyond the page number and file name (WCAG 1.1.1). The detected text and each proposed redaction are available as text in the Redactions panel. We plan to add a text view of each page by March 2027.</li>
+<li>Drawing a redaction area requires a pointer (WCAG 2.1.1). A keyboard method for drawing areas is planned for March 2027.</li>
+</ul>
+
+<h2>How we tested this service</h2>
+<p>We last tested the service on 19 November 2026. We tested every screen (cases, intake, review, rules, dashboard, audit trail, sign in, about, API reference) with the axe-core 4 automated checker against WCAG 2.0, 2.1 and 2.2 A and AA rules, and found no failures. We also checked keyboard access, focus visibility, colour contrast (all text 5.6:1 or higher) and layout at 360 and 1440 pixels wide.</p>
+<p>We have not yet tested with screen readers. Testing with NVDA and JAWS on Windows and VoiceOver on macOS is planned before any council goes live.</p>
+
+<h2>What we are doing to improve accessibility</h2>
+<p>We will fix the issues above, test with screen readers and update this statement.</p>
+<p>This statement was prepared on 19 November 2026.</p>
+</main>
+</body>
+</html>

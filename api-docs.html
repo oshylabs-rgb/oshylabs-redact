@@ -24,11 +24,11 @@ a{color:#1d4f91}a:focus{outline:3px solid #ffbf47;outline-offset:0}
 
 <h2>Authentication</h2>
 <p>An admin creates a key in Redact under <b>Cases, Integrations</b>. The key is shown once. Send it on every request:</p>
-<pre>Authorization: Bearer rk_your_key</pre>
+<pre tabindex="0">Authorization: Bearer rk_your_key</pre>
 <p>Keys belong to one council workspace. Revoke a key in the same place. Every API action is written to the case audit trail as "Integration API".</p>
 
 <h2>Base URL</h2>
-<pre>https://oshylabs-redact.vercel.app/api/v1</pre>
+<pre tabindex="0">https://oshylabs-redact.vercel.app/api/v1</pre>
 
 <h2>Endpoints</h2>
 <table>
@@ -40,25 +40,25 @@ a{color:#1d4f91}a:focus{outline:3px solid #ffbf47;outline-offset:0}
 </table>
 
 <h2>Create a case</h2>
-<pre>curl -X POST https://oshylabs-redact.vercel.app/api/v1/cases \
+<pre tabindex="0">curl -X POST https://oshylabs-redact.vercel.app/api/v1/cases \
   -H "Authorization: Bearer rk_your_key" -H "Content-Type: application/json" \
   -d '{"reference":"SAR-2027-0142","request_type":"SAR","requester":"Ms J. Carter","received_on":"2027-01-11"}'</pre>
-<pre>{"case_id":"...","reference":"SAR-2027-0142","due_on":"2027-02-11"}</pre>
+<pre tabindex="0">{"case_id":"...","reference":"SAR-2027-0142","due_on":"2027-02-11"}</pre>
 <p><code>request_type</code> is one of SAR, FOI, EIR, Legal, Other. <code>received_on</code> defaults to today.</p>
 
 <h2>Add a document</h2>
-<pre>curl -X POST https://oshylabs-redact.vercel.app/api/v1/cases/SAR-2027-0142/documents \
+<pre tabindex="0">curl -X POST https://oshylabs-redact.vercel.app/api/v1/cases/SAR-2027-0142/documents \
   -H "Authorization: Bearer rk_your_key" -H "Content-Type: application/json" \
   -d '{"file_name":"case_note.pdf","content_type":"application/pdf","content_base64":"JVBERi0x..."}'</pre>
-<pre>{"document_id":"...","case_reference":"SAR-2027-0142","status":"new"}</pre>
+<pre tabindex="0">{"document_id":"...","case_reference":"SAR-2027-0142","status":"new"}</pre>
 
 <h2>Check a case</h2>
-<pre>curl https://oshylabs-redact.vercel.app/api/v1/cases/SAR-2027-0142 -H "Authorization: Bearer rk_your_key"</pre>
+<pre tabindex="0">curl https://oshylabs-redact.vercel.app/api/v1/cases/SAR-2027-0142 -H "Authorization: Bearer rk_your_key"</pre>
 <p>Document status moves through new, in_review, submitted, approved or returned, then released.</p>
 
 <h2>Collect the release</h2>
-<pre>curl https://oshylabs-redact.vercel.app/api/v1/documents/{document_id}/release -H "Authorization: Bearer rk_your_key"</pre>
-<pre>{"document_id":"...","released_at":"...","redaction_count":19,"pdf_base64":"JVBERi0x...","schedule_csv":"\"Case\",\"Document\",\"Page\",..."}</pre>
+<pre tabindex="0">curl https://oshylabs-redact.vercel.app/api/v1/documents/{document_id}/release -H "Authorization: Bearer rk_your_key"</pre>
+<pre tabindex="0">{"document_id":"...","released_at":"...","redaction_count":19,"pdf_base64":"JVBERi0x...","schedule_csv":"\"Case\",\"Document\",\"Page\",..."}</pre>
 
 <h2>Errors</h2>
 <table>
