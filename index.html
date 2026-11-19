@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oshy Labs Redact</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://www.oshylabs.eu/redact">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230f5c63'/%3E%3Crect x='3' y='6' width='10' height='4' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{--ink:#1b1f24;--muted:#5f6b76;--line:#dde2e7;--bg:#f6f7f9;--card:#fff;--accent:#0f5c63;--accent2:#e6f1f2;--warn:#b25b00;--ok:#1f7a3a;--bad:#a12a2a;--hl:rgba(255,196,0,.38)}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+header{display:flex;align-items:center;gap:16px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.2px}
+header h1 span{color:var(--accent)}
+nav{display:flex;gap:4px;margin-left:12px}
+nav button{border:0;background:none;padding:8px 12px;border-radius:6px;cursor:pointer;color:var(--muted);font:inherit}
+nav button.on{background:var(--accent2);color:var(--accent);font-weight:600}
+.who{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--muted)}
+select,input,textarea{font:inherit;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
+button.b{font:inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 12px;cursor:pointer}
+button.b:hover{border-color:#b9c2ca}
+button.p{background:var(--accent);border-color:var(--accent);color:#fff}
+button.p:disabled,button.b:disabled{opacity:.45;cursor:not-allowed}
+main{padding:20px;max-width:1400px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.drop{border:2px dashed #c7cfd6;border-radius:10px;padding:26px;text-align:center;color:var(--muted);background:#fbfcfd}
+.drop.over{border-color:var(--accent);background:var(--accent2)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#eef1f4;color:#3b4650;white-space:nowrap}
+.pill.rev{background:#fff4e0;color:var(--warn)}.pill.apr{background:#e8f0ff;color:#244f9e}.pill.ok{background:#e6f4ea;color:var(--ok)}.pill.bad{background:#fbeaea;color:var(--bad)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.muted{color:var(--muted)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px}
+.viewer{position:relative;background:#e9ecef;border-radius:8px;overflow:auto;max-height:78vh;padding:12px;text-align:center}
+.pagewrap{position:relative;display:inline-block;margin:0 auto 12px;box-shadow:0 1px 4px rgba(0,0,0,.15);background:#fff}
+.pagewrap canvas{display:block}
+.pagewrap canvas.ov{position:absolute;left:0;top:0}
+.side{max-height:78vh;overflow:auto}
+.hit{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
+.hit.sel{outline:2px solid var(--accent)}
+.hit .t{font-weight:600;word-break:break-word}
+.hit.accepted{border-left:4px solid #111}.hit.rejected{opacity:.55;border-left:4px solid #aab}.hit.proposed{border-left:4px solid #f0b400}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+.kpi b{display:block;font-size:24px}
+.bar{height:10px;background:var(--accent);border-radius:4px}
+.notice{background:#fff8e6;border:1px solid #f2d79b;border-radius:8px;padding:10px 12px;margin:10px 0}
+.small{font-size:12px}
+.hidden{display:none}
+h2{font-size:15px;margin:0 0 10px}
+h3{font-size:13px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.mode-on{background:#111!important;color:#fff!important}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1b1f24;color:#fff;padding:9px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Oshy Labs <span>Redact</span></h1>
+  <nav id="nav">
+    <button data-v="intake" class="on">Intake</button>
+    <button data-v="review">Review</button>
+    <button data-v="rules">Rules</button>
+    <button data-v="dash">Dashboard</button>
+    <button data-v="audit">Audit trail</button>
+    <button data-v="about">About</button>
+  </nav>
+  <div class="who">Signed in as
+    <select id="role" aria-label="Signed in user">
+      <option value="Redactor|A. Patel">A. Patel (Redaction officer)</option>
+      <option value="Approver|J. Okafor">J. Okafor (Approver)</option>
+      <option value="Admin|IG Manager">IG Manager (Admin)</option>
+    </select>
+  </div>
+</header>
+<main>
+
+<section id="v-intake">
+  <div class="card">
+    <h2>Document intake</h2>
+    <div class="row" style="margin-bottom:10px">
+      <label>Request type <select id="reqType"><option>FOI</option><option>SAR</option><option>Legal disclosure</option><option>Information governance</option></select></label>
+      <label>Case reference <input id="caseRef" value="FOI-2027-0142" size="16"></label>
+      <button class="b" id="sampleBtn">Load sample council pack</button>
+    </div>
+    <div class="drop" id="drop">
+      <p><b>Drop files here</b> or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">choose files<input type="file" id="file" multiple accept=".pdf,.png,.jpg,.jpeg,.eml,.txt" class="hidden"></label></p>
+      <p class="small">PDF (text or scanned), images (PNG, JPG), emails (.eml) and text. Bulk upload supported. Files are processed in this browser and are not uploaded anywhere.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Queue</h2>
+    <table><thead><tr><th>Document</th><th>Request</th><th>Pages</th><th>Proposed</th><th>Status</th><th></th></tr></thead><tbody id="queue"><tr><td colspan="6" class="muted">No documents yet.</td></tr></tbody></table>
+  </div>
+</section>
+
+<section id="v-review" class="hidden">
+  <div class="card">
+    <div class="row">
+      <select id="docSel" style="min-width:280px" aria-label="Document"></select>
+      <span id="docStatus"></span>
+      <span class="muted small" id="docMeta"></span>
+      <div style="margin-left:auto" class="row">
+        <button class="b" id="drawBtn" title="Drag on the page to redact an area">Draw redaction</button>
+        <input id="findTxt" placeholder="Redact every occurrence of..." size="22">
+        <button class="b" id="findBtn">Redact all</button>
+      </div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="b" id="acceptAll">Accept all proposed</button>
+      <button class="b" id="submitBtn">Submit for approval</button>
+      <button class="b" id="approveBtn">Approve</button>
+      <button class="b" id="returnBtn">Return to redactor</button>
+      <button class="b p" id="releaseBtn">Release redacted copy</button>
+      <span id="qa" class="small"></span>
+    </div>
+    <div id="releaseOut" class="row" style="margin-top:10px"></div>
+  </div>
+  <div class="grid">
+    <div class="viewer" id="viewer"><p class="muted">Pick a document.</p></div>
+    <div class="card side">
+      <div class="row"><h2 style="margin:0">Redactions</h2><select id="hitFilter" style="margin-left:auto"><option value="all">All</option><option value="proposed">To review</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option></select></div>
+      <p class="small muted">Yellow: proposed. Black: will be redacted. Grey: rejected. Click a page area or an item to select it.</p>
+      <div id="hits"></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-rules" class="hidden">
+  <div class="card">
+    <h2>Detection rules</h2>
+    <p class="small muted">Rules run on every page. Turn rules on or off, or add your own keyword or pattern rule with a category and exemption.</p>
+    <table><thead><tr><th>On</th><th>Rule</th><th>Category</th><th>Method</th><th>Confidence</th></tr></thead><tbody id="ruleRows"></tbody></table>
+    <h3>Add a custom rule</h3>
+    <div class="row">
+      <input id="crLabel" placeholder="Rule name, e.g. Staff ID">
+      <input id="crPattern" placeholder="Keyword, or /regex/ e.g. /MCC\d{6}/" size="30">
+      <select id="crCat"><option>Personal data</option><option>Special category data</option><option>Commercially sensitive</option><option>Legal privilege</option><option>Law enforcement</option><option>Confidential</option></select>
+      <button class="b p" id="crAdd">Add rule</button>
+    </div>
+    <h3>Case terms</h3>
+    <p class="small muted">Names and terms for this case, one per line (for example the requester, third parties, a child's school). Always proposed for redaction.</p>
+    <textarea id="caseTerms" rows="4" style="width:100%">Daniel Hughes
+Priya Sharma</textarea>
+    <h3>Exemption codes by request type</h3>
+    <table id="codeTable"></table>
+  </div>
+</section>
+
+<section id="v-dash" class="hidden">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid" style="margin-top:16px;grid-template-columns:1fr 1fr">
+    <div class="card"><h2>Redactions by category</h2><div id="byCat"></div></div>
+    <div class="card"><h2>Workload by status</h2><div id="byStatus"></div></div>
+  </div>
+  <div class="card"><h2>Documents</h2><table><thead><tr><th>Document</th><th>Case</th><th>Received</th><th>Released</th><th>Turnaround</th><th>Redactor</th><th>Approver</th></tr></thead><tbody id="dashDocs"></tbody></table></div>
+</section>
+
+<section id="v-audit" class="hidden">
+  <div class="card">
+    <div class="row"><h2 style="margin:0">Audit trail</h2><button class="b" id="auditCsv" style="margin-left:auto">Export CSV</button></div>
+    <p class="small muted">Every action is recorded with user, role and time. Entries cannot be edited in the app.</p>
+    <table><thead><tr><th>Time</th><th>User</th><th>Role</th><th>Document</th><th>Action</th><th>Detail</th></tr></thead><tbody id="auditRows"></tbody></table>
+  </div>
+</section>
+
+<section id="v-about" class="hidden">
+  <div class="card">
+    <h2>About this prototype</h2>
+    <p>Oshy Labs Redact covers the full redaction lifecycle: intake, automated identification, review, four eyes approval, true redaction, audit and secure release.</p>
+    <h3>How redaction is made safe</h3>
+    <p>Released copies are rebuilt page by page as flattened images with the redacted areas burned in. No hidden text, text layer or document metadata from the original survives in the released file.</p>
+    <h3>Detection in this version</h3>
+    <p>This prototype uses a rules engine for UK personal data (with checksum validation for NHS and card numbers), a name finder, case term lists and custom rules, plus OCR for scanned pages and images. Every proposal is reviewed by a person before release.</p>
+    <h3>Roadmap</h3>
+    <p>AI detection of context dependent information (health, opinions, third party references) with the cost per page shown before a batch runs; Word and Outlook formats; saved cases with multi user access and Entra ID sign in; integration with document, records and legal case management systems; deadline clocks for FOI (20 working days) and SAR (one month).</p>
+    <h3>Data handling</h3>
+    <p>In this prototype all processing happens in your browser. Documents are not uploaded or stored by Oshy Labs. Closing the tab clears the session.</p>
+    <p class="small muted">Prototype v0.1, November 2026. Oshy Labs Ltd, company 16883720.</p>
+  </div>
+</section>
+</main>
+<div id="toast"></div>
+
+<script>
+(function(){
+const LIB = window.REDACT_LIB_BASE || 'https://cdn.jsdelivr.net/npm/';
+const SCRIPTS = window.REDACT_SCRIPTS || [
+  LIB+'pdfjs-dist@3.11.174/build/pdf.min.js',
+  LIB+'pdf-lib@1.17.1/dist/pdf-lib.min.js',
+  LIB+'tesseract.js@5.1.1/dist/tesseract.min.js'
+];
+let libsReady = Promise.all(SCRIPTS.map(src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Could not load '+src));document.head.appendChild(s);})))
+  .then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc = window.REDACT_PDF_WORKER || LIB+'pdfjs-dist@3.11.174/build/pdf.worker.min.js';});
+
+const RENDER_SCALE = 1.5;
+const $ = id=>document.getElementById(id);
+const esc = s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let uid = 1; const nid = p=>p+(uid++);
+const S = {docs:[], audit:[], current:null, selHit:null, drawMode:false};
+window.__redactState = S;
+
+function me(){const [role,name]=$('role').value.split('|');return {role,name};}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200);}
+function log(doc,action,detail){const u=me();S.audit.push({t:new Date(),user:u.name,role:u.role,doc:doc?doc.name:'',action,detail:detail||''});if(!$('v-audit').classList.contains('hidden'))renderAudit();}
+
+// ---------- exemption codes ----------
+const CODES = {
+  'FOI':{'Personal data':'s40(2) Personal information','Special category data':'s40(2) Personal information','Commercially sensitive':'s43(2) Commercial interests','Legal privilege':'s42 Legal professional privilege','Law enforcement':'s31 Law enforcement','Confidential':'s41 Information provided in confidence'},
+  'SAR':{'Personal data':'DPA 2018 Sch 2 Pt 3 Third party data','Special category data':'DPA 2018 Sch 2 Pt 3 Third party data','Commercially sensitive':'Out of scope of request','Legal privilege':'DPA 2018 Sch 2 Pt 4 para 19 Legal privilege','Law enforcement':'DPA 2018 Sch 2 Pt 1 para 2 Crime','Confidential':'DPA 2018 Sch 2 Pt 3 Third party data'},
+  'Legal disclosure':{'Personal data':'Irrelevant personal data','Special category data':'Irrelevant personal data','Commercially sensitive':'Commercially sensitive','Legal privilege':'Privileged','Law enforcement':'Public interest immunity','Confidential':'Confidential'},
+  'Information governance':{'Personal data':'Personal data','Special category data':'Special category data','Commercially sensitive':'Commercially sensitive','Legal privilege':'Legal privilege','Law enforcement':'Law enforcement','Confidential':'Confidential'}
+};
+function codeFor(doc,cat){const m=CODES[doc.reqType]||CODES.FOI;return m[cat]||m['Personal data'];}
+
+// ---------- rules ----------
+function luhn(d){let s=0,alt=false;for(let i=d.length-1;i>=0;i--){let n=+d[i];if(alt){n*=2;if(n>9)n-=9;}s+=n;alt=!alt;}return s%10===0;}
+function nhsOk(d){if(d.length!==10)return false;let s=0;for(let i=0;i<9;i++)s+=(+d[i])*(10-i);let c=11-(s%11);if(c===11)c=0;if(c===10)return false;return c===+d[9];}
+const STOP = new Set(('Manchester City Council Dear Kind Regards Yours Sincerely Faithfully Street Road Lane Avenue Close Drive Court House Town Hall Extension Freedom Information Act Data Protection Request Subject Access Team Officer Service Services Department Social Care Housing Legal Children Adult Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December United Kingdom Greater Thank You Please Reference Case Notes Note Meeting Minutes Report Summary Page Private Confidential Official Sensitive Contract Supplier Invoice Payment Total From Sent To Cc Subject Date Re Fw Ltd Limited Borough North South East West Central Support Manager Director Head Lead Senior Assistant Visit Home Assessment Review Plan Council Tax Benefit Benefits Tenancy Repairs Health School Primary Academy Hospital Police Greater Mill Lane Oak Park New Old').split(' '));
+const RULES = [
+ {id:'email',label:'Email address',cat:'Personal data',method:'Pattern',conf:.98,on:true,re:/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g},
+ {id:'phone',label:'UK phone number',cat:'Personal data',method:'Pattern',conf:.9,on:true,re:/(?:\+44\s?7\d{3}|\b07\d{3})\s?\d{3}\s?\d{3}\b|(?:\+44\s?|\b0)(?:1\d{2,3}|2\d|3\d{2})\s?\d{3,4}\s?\d{3,4}\b/g},
+ {id:'ni',label:'National Insurance number',cat:'Personal data',method:'Pattern',conf:.97,on:true,re:/\b(?!BG|GB|NK|KN|TN|NT|ZZ)[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z]\s?\d{2}\s?\d{2}\s?\d{2}\s?[A-D]\b/g},
+ {id:'nhs',label:'NHS number (checksum)',cat:'Special category data',method:'Pattern + checksum',conf:.99,on:true,re:/\b\d{3}\s?\d{3}\s?\d{4}\b/g,check:m=>nhsOk(m.replace(/\s/g,''))},
+ {id:'postcode',label:'UK postcode',cat:'Personal data',method:'Pattern',conf:.85,on:true,re:/\b[A-Z]{1,2}\d[A-Z\d]?\s?\d[A-Z]{2}\b/g},
+ {id:'address',label:'Street address',cat:'Personal data',method:'Pattern',conf:.8,on:true,re:/\b\d{1,4}[A-Za-z]?\s+(?:[A-Z][a-z]+\s){1,3}(?:Street|St|Road|Rd|Lane|Avenue|Ave|Close|Drive|Way|Grove|Place|Crescent|Terrace|Court)\b/g},
+ {id:'dob',label:'Date of birth',cat:'Personal data',method:'Context pattern',conf:.95,on:true,re:/(?:DOB|D\.O\.B\.?|date of birth|born on|born)\s*:?\s*(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}|\d{1,2}(?:st|nd|rd|th)?\s+[A-Z][a-z]+\s+\d{4})/gi,group:1},
+ {id:'sort',label:'Bank sort code',cat:'Personal data',method:'Pattern',conf:.85,on:true,re:/\b\d{2}-\d{2}-\d{2}\b/g},
+ {id:'acct',label:'Bank account number',cat:'Personal data',method:'Context pattern',conf:.9,on:true,re:/account\s*(?:no\.?|number)?\s*:?\s*(\d{8})\b/gi,group:1},
+ {id:'card',label:'Payment card (Luhn)',cat:'Personal data',method:'Pattern + checksum',conf:.97,on:true,re:/\b(?:\d[ -]?){13,19}\b/g,check:m=>{const d=m.replace(/\D/g,'');return d.length>=13&&d.length<=19&&luhn(d);}},
+ {id:'ip',label:'IP address',cat:'Personal data',method:'Pattern',conf:.8,on:true,re:/\b(?:\d{1,3}\.){3}\d{1,3}\b/g},
+ {id:'title',label:'Name with title (Mr, Mrs, Dr...)',cat:'Personal data',method:'Name finder',conf:.92,on:true,re:/\b(?:Mr|Mrs|Ms|Miss|Mx|Dr|Prof)\.?\s+[A-Z][a-zA-Z'\-]+(?:\s+[A-Z][a-zA-Z'\-]+)?/g},
+ {id:'name',label:'Possible person name',cat:'Personal data',method:'Name finder',conf:.6,on:true,re:/\b[A-Z][a-z]{2,}(?:-[A-Z][a-z]+)?\s+[A-Z][a-z]{2,}(?:-[A-Z][a-z]+)?\b/g,check:m=>m.split(/\s+/).every(w=>!STOP.has(w.split('-')[0]))},
+ {id:'health',label:'Health and care terms',cat:'Special category data',method:'Keyword list',conf:.7,on:true,re:/\b(?:diagnos(?:is|ed)|depression|anxiety|schizophrenia|bipolar|autism|ADHD|dementia|pregnan(?:t|cy)|HIV|cancer|medication|sectioned|self-harm|disability)\b/gi},
+ {id:'money',label:'Contract and price figures',cat:'Commercially sensitive',method:'Pattern',conf:.55,on:true,re:/£\s?\d[\d,]*(?:\.\d{2})?(?:\s?(?:k|m|million))?/gi},
+ {id:'legal',label:'Legal advice markers',cat:'Legal privilege',method:'Keyword list',conf:.6,on:true,re:/\b(?:legally privileged|without prejudice|counsel'?s opinion|legal advice)\b/gi}
+];
+function caseTermRules(){return $('caseTerms').value.split(/\n/).map(s=>s.trim()).filter(Boolean).map((t,i)=>({id:'case'+i,label:'Case term: '+t,cat:'Personal data',method:'Case list',conf:.99,on:true,re:new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi')}));}
+const CUSTOM = [];
+function allRules(){return RULES.concat(CUSTOM,caseTermRules()).filter(r=>r.on);}
+
+// ---------- tokens ----------
+// page.tokens: [{text,x,y,w,h,start,end}] in canvas pixel space; page.text: joined
+function buildText(page){let s='';for(const t of page.tokens){t.start=s.length;s+=t.text;t.end=s.length;s+=' ';}page.text=s;}
+function boxesFor(page,a,b){const bx=[];for(const t of page.tokens){if(t.end<=a||t.start>=b)continue;
+  // partial token: approximate by char proportion
+  const cs=Math.max(a,t.start)-t.start, ce=Math.min(b,t.end)-t.start, L=Math.max(1,mw(t.text));
+  const x=t.x+t.w*mw(t.text.slice(0,cs))/L, w=t.w*mw(t.text.slice(cs,ce))/L;
+  const last=bx[bx.length-1];
+  if(last&&Math.abs(last.y-t.y)<t.h*.5&&x-(last.x+last.w)<t.h*1.2){const r=Math.max(last.x+last.w,x+w);last.x=Math.min(last.x,x);last.w=r-last.x;last.h=Math.max(last.h,t.h);}
+  else bx.push({x,y:t.y,w,h:t.h});}
+  return bx;}
+
+function detect(doc){
+  const keep=doc.hits.filter(h=>h.source==='manual'||h.source==='find'||h.status!=='proposed');
+  const seen=new Set(keep.map(h=>h.page+':'+h.a+':'+h.b));
+  const out=keep.slice();
+  doc.pages.forEach((page,pi)=>{
+    const covered=[];
+    for(const r of allRules()){
+      r.re.lastIndex=0;let m;
+      while((m=r.re.exec(page.text))){
+        if(m[0].length===0){r.re.lastIndex++;continue;}
+        let txt=m[0],a=m.index;
+        if(r.group){txt=m[r.group];if(!txt)continue;a=m.index+m[0].indexOf(txt);}
+        const b=a+txt.length;
+        if(r.check&&!r.check(txt))continue;
+        if(covered.some(c=>a>=c[0]&&b<=c[1]&&c[2]>=r.conf))continue;
+        const key=pi+':'+a+':'+b;
+        if(seen.has(key)){const ex=out.find(h=>h.source==='auto'&&h.status==='proposed'&&h.page===pi&&h.a===a&&h.b===b);if(ex&&r.conf>ex.conf)Object.assign(ex,{cat:r.cat,rule:r.label,method:r.method,conf:r.conf,code:codeFor(doc,r.cat)});continue;}
+        seen.add(key);
+        covered.push([a,b,r.conf]);
+        const boxes=boxesFor(page,a,b); if(!boxes.length)continue;
+        out.push({id:nid('h'),page:pi,a,b,text:txt.trim(),cat:r.cat,rule:r.label,method:r.method,conf:r.conf,status:'proposed',source:'auto',boxes,code:codeFor(doc,r.cat)});
+      }
+    }
+  });
+  // drop lower-confidence hits fully inside higher ones on same page
+  doc.hits=out.filter(h=>!(h.source==='auto'&&h.status==='proposed'&&out.some(o=>o!==h&&o.page===h.page&&o.a<=h.a&&o.b>=h.b&&(o.b-o.a)>(h.b-h.a))));
+}
+
+// ---------- ingest ----------
+const _mctx=document.createElement('canvas').getContext('2d');_mctx.font='100px Helvetica, Arial, sans-serif';
+function mw(s){return _mctx.measureText(s).width;}
+async function pdfPages(bytes){
+  const pdf=await pdfjsLib.getDocument({data:bytes}).promise; const pages=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const p=await pdf.getPage(i), vp=p.getViewport({scale:RENDER_SCALE});
+    const c=document.createElement('canvas');c.width=Math.ceil(vp.width);c.height=Math.ceil(vp.height);
+    const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+    await p.render({canvasContext:ctx,viewport:vp}).promise;
+    const tc=await p.getTextContent(); const tokens=[];
+    for(const it of tc.items){ if(!it.str||!it.str.trim())continue;
+      const tx=pdfjsLib.Util.transform(vp.transform,it.transform);
+      const fh=Math.hypot(tx[2],tx[3]); const x0=tx[4], y0=tx[5]-fh, W=it.width*RENDER_SCALE;
+      const full=Math.max(1,mw(it.str)); let pos='';
+      for(const part of it.str.split(/(\s+)/)){ if(part&&!/^\s+$/.test(part)){ const a=mw(pos)/full*W, w=mw(part)/full*W; tokens.push({text:part,x:x0+a,y:y0,w,h:fh*1.15}); } pos+=part; }
+    }
+    const page={canvas:c,tokens,ocr:false}; pages.push(page);
+  }
+  return pages;
+}
+let ocrWorker=null;
+async function getOcr(){ if(ocrWorker) return ocrWorker;
+  const opts=window.REDACT_TESS_OPTS||{};
+  ocrWorker=await Tesseract.createWorker('eng',1,opts); return ocrWorker; }
+async function ocrPage(page,setStatus){
+  setStatus&&setStatus('OCR');
+  const w=await getOcr(); const r=await w.recognize(page.canvas);
+  page.tokens=(r.data.words||[]).filter(x=>x.text.trim()).map(x=>({text:x.text,x:x.bbox.x0,y:x.bbox.y0,w:x.bbox.x1-x.bbox.x0,h:x.bbox.y1-x.bbox.y0}));
+  page.ocr=true;
+}
+async function imagePage(file){
+  const url=URL.createObjectURL(file); const img=new Image(); await new Promise((res,rej)=>{img.onload=res;img.onerror=rej;img.src=url;});
+  const k=Math.min(1,2200/Math.max(img.width,img.height)); const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+  return [{canvas:c,tokens:[],ocr:false,image:true}];
+}
+function parseEml(raw){
+  const sp=raw.split(/\r?\n\r?\n/); const head=sp.shift()||''; let body=sp.join('\n\n');
+  const h={}; head.replace(/\r?\n[ \t]+/g,' ').split(/\r?\n/).forEach(l=>{const i=l.indexOf(':');if(i>0)h[l.slice(0,i).trim().toLowerCase()]=l.slice(i+1).trim();});
+  const bnd=(h['content-type']||'').match(/boundary="?([^";]+)"?/);
+  if(bnd){const parts=body.split('--'+bnd[1]);const plain=parts.find(p=>/content-type:\s*text\/plain/i.test(p));if(plain)body=plain.split(/\r?\n\r?\n/).slice(1).join('\n\n');}
+  body=body.replace(/=\r?\n/g,'').replace(/=([0-9A-F]{2})/g,(m,x)=>String.fromCharCode(parseInt(x,16)));
+  return ['From: '+(h.from||''),'To: '+(h.to||''),(h.cc?'Cc: '+h.cc:null),'Date: '+(h.date||''),'Subject: '+(h.subject||''),'',body.trim()].filter(x=>x!==null).join('\n');
+}
+async function textToPdf(text,title){
+  const {PDFDocument,StandardFonts,rgb}=PDFLib; const pdf=await PDFDocument.create(); const font=await pdf.embedFont(StandardFonts.Helvetica); const bold=await pdf.embedFont(StandardFonts.HelveticaBold);
+  const W=595,H=842,M=56,size=10.5,lh=15; let page=pdf.addPage([W,H]); let y=H-M;
+  page.drawText(title,{x:M,y,size:12,font:bold}); y-=lh*1.8;
+  const clean=s=>s.replace(/[^\x20-\x7E£]/g,' ');
+  for(const para of text.split(/\n/)){ const words=clean(para).split(/\s+/); let line='';
+    const flush=()=>{ if(y<M){page=pdf.addPage([W,H]);y=H-M;} page.drawText(line,{x:M,y,size,font,color:rgb(.1,.1,.1)}); y-=lh; line=''; };
+    if(!para.trim()){ y-=lh*.6; continue; }
+    for(const w of words){ const tryL=line?line+' '+w:w; if(font.widthOfTextAtSize(tryL,size)>W-2*M&&line){flush();line=w;} else line=tryL; }
+    if(line) flush(); }
+  return await pdf.save();
+}
+async function ingest(file){
+  const doc={id:nid('d'),name:file.name,reqType:$('reqType').value,caseRef:$('caseRef').value,received:new Date(),status:'Processing',pages:[],hits:[],redactor:null,approver:null,step:'Queued'};
+  S.docs.push(doc); log(doc,'Received',doc.reqType+' '+doc.caseRef+', '+Math.round(file.size/1024)+' KB'); renderQueue();
+  try{
+    await libsReady;
+    const ext=file.name.toLowerCase().split('.').pop();
+    if(ext==='pdf') doc.pages=await pdfPages(new Uint8Array(await file.arrayBuffer()));
+    else if(['png','jpg','jpeg'].includes(ext)) doc.pages=await imagePage(file);
+    else { let raw=await file.text(); if(ext==='eml') raw=parseEml(raw); doc.pages=await pdfPages(await textToPdf(raw,file.name)); doc.converted=true; }
+    for(const [i,p] of doc.pages.entries()){ const chars=p.tokens.reduce((n,t)=>n+t.text.length,0); if(chars<15){ doc.step='OCR page '+(i+1); renderQueue(); await ocrPage(p); log(doc,'OCR','Page '+(i+1)+': '+p.tokens.length+' words recognised'); } buildText(p); }
+    detect(doc); doc.status='In review'; doc.step='';
+    log(doc,'Auto detection',doc.hits.length+' proposed redactions across '+doc.pages.length+' page(s)');
+  }catch(e){ doc.status='Error'; doc.step=e.message; log(doc,'Error',e.message); console.error(e); }
+  renderQueue(); refreshDocSel();
+  return doc;
+}
+async function ingestAll(files){ for(const f of files) await ingest(f); toast(files.length+' file(s) processed'); }
+window.__ingestAll=ingestAll;
+
+// ---------- sample pack ----------
+async function samplePack(){
+  await libsReady;
+  const letter=`Ref: FOI-2027-0142
+Housing Services, Manchester City Council
+
+Dear Mr Daniel Hughes,
+
+Re: Disrepair at 14 Mill Lane Road, Gorton, Manchester M18 7QH
+
+Following the inspection on 3 March 2026 our officer Sarah Whitfield found damp in the rear bedroom. The tenant, Priya Sharma (date of birth 12/04/1987, NI number AB 12 34 56 C), reported that her son has asthma and anxiety linked to the mould. Her GP letter gives NHS number 943 476 5919.
+
+Please contact the repairs team on 0161 234 5000 or email repairs.team@example-council.gov.uk. The tenant can be reached on 07700 900123 or priya.sharma@example.com.
+
+The contractor quoted £18,450.00 for the works under contract MCC-HR-2291. This note is legally privileged where it records legal advice.
+
+Payment refunds go to account number 12345678, sort code 20-00-00.
+
+Yours sincerely,
+Mark Ellison
+Housing Officer`;
+  const email=`From: Priya Sharma <priya.sharma@example.com>
+To: Information Governance <foi@example-council.gov.uk>
+Date: Tue, 10 Mar 2026 09:14:00 +0000
+Subject: Subject access request
+
+Hello,
+
+I would like a copy of all records about me and my son held by Housing and Children's Services. My address is 14 Mill Lane Road, Manchester M18 7QH and my phone is 07700 900123.
+
+Please note Dr Alan Kemp is our family GP.
+
+Thanks,
+Priya Sharma`;
+  const files=[];
+  files.push(new File([await textToPdf(letter,'Inspection outcome letter')],'Inspection_letter_FOI-2027-0142.pdf',{type:'application/pdf'}));
+  files.push(new File([email],'SAR_request_email.eml',{type:'message/rfc822'}));
+  // scanned case note image
+  const c=document.createElement('canvas');c.width=1240;c.height=900;const x=c.getContext('2d');x.fillStyle='#fbfaf6';x.fillRect(0,0,c.width,c.height);
+  x.fillStyle='#222';x.font='bold 34px Arial';x.fillText('CASE NOTE (scanned)',70,90);x.font='28px Arial';
+  ['Visit by Sarah Whitfield, Social Care','Client: Priya Sharma','Date of birth: 12/04/1987','Address: 14 Mill Lane Road, Manchester M18 7QH','Mobile: 07700 900123','Concerns: anxiety, medication reviewed by GP','Next visit agreed with Mr Daniel Hughes'].forEach((l,i)=>x.fillText(l,70,170+i*70));
+  x.rotate(0); const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+  files.push(new File([blob],'Scanned_case_note.png',{type:'image/png'}));
+  await ingestAll(files);
+}
+
+// ---------- views ----------
+function show(v){document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));$('v-'+v).classList.remove('hidden');document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  if(v==='review')renderReview(); if(v==='dash')renderDash(); if(v==='audit')renderAudit(); if(v==='rules')renderRules();}
+window.__show=show;
+function pill(st){const c={'In review':'rev','Returned':'rev','Awaiting approval':'apr','Approved':'apr','Released':'ok','Error':'bad'}[st]||'';return '<span class="pill '+c+'">'+esc(st)+'</span>';}
+function renderQueue(){const tb=$('queue');if(!S.docs.length){tb.innerHTML='<tr><td colspan="6" class="muted">No documents yet.</td></tr>';return;}
+  tb.innerHTML=S.docs.map(d=>`<tr><td><b>${esc(d.name)}</b>${d.converted?' <span class="small muted">(email converted)</span>':''}${d.pages.some(p=>p.ocr)?' <span class="pill">OCR</span>':''}</td><td>${esc(d.reqType)}<br><span class="small muted">${esc(d.caseRef)}</span></td><td>${d.pages.length||''}</td><td>${d.hits.filter(h=>h.status==='proposed').length}</td><td>${pill(d.status)} <span class="small muted">${esc(d.step||'')}</span></td><td>${d.pages.length?`<button class="b" data-open="${d.id}">Review</button>`:''}</td></tr>`).join('');
+  tb.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{S.current=b.dataset.open;show('review');});}
+function refreshDocSel(){const s=$('docSel');s.innerHTML=S.docs.filter(d=>d.pages.length).map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('');if(S.current)s.value=S.current;}
+function cur(){return S.docs.find(d=>d.id===(S.current||$('docSel').value));}
+
+function renderReview(){refreshDocSel();const d=cur();const V=$('viewer');
+  if(!d){V.innerHTML='<p class="muted">No documents yet. Add some on the Intake tab.</p>';$('hits').innerHTML='';return;}
+  S.current=d.id;$('docSel').value=d.id;$('docStatus').innerHTML=pill(d.status);
+  $('docMeta').textContent=d.reqType+' '+d.caseRef+(d.redactor?' | redactor '+d.redactor:'')+(d.approver?' | approver '+d.approver:'');
+  V.innerHTML='';const maxW=Math.min(900,V.clientWidth-30||860);
+  d.pages.forEach((p,pi)=>{const k=Math.min(1,maxW/p.canvas.width);const wrap=document.createElement('div');wrap.className='pagewrap';
+    const base=document.createElement('canvas');base.width=p.canvas.width;base.height=p.canvas.height;base.style.width=p.canvas.width*k+'px';base.getContext('2d').drawImage(p.canvas,0,0);
+    const ov=document.createElement('canvas');ov.className='ov';ov.width=p.canvas.width;ov.height=p.canvas.height;ov.style.width=p.canvas.width*k+'px';ov.dataset.page=pi;
+    wrap.appendChild(base);wrap.appendChild(ov);V.appendChild(wrap);drawOverlay(d,pi,ov);bindOverlay(d,pi,ov,k);});
+  renderHits();updateButtons();}
+function drawOverlay(d,pi,ov){const x=ov.getContext('2d');x.clearRect(0,0,ov.width,ov.height);
+  for(const h of d.hits.filter(h=>h.page===pi)){for(const b of h.boxes){
+    if(h.status==='accepted'){x.fillStyle='rgba(0,0,0,.82)';x.fillRect(b.x-2,b.y-2,b.w+4,b.h+4);}
+    else if(h.status==='proposed'){x.fillStyle='rgba(255,196,0,.38)';x.fillRect(b.x-2,b.y-2,b.w+4,b.h+4);}
+    else{x.strokeStyle='rgba(120,130,140,.8)';x.setLineDash([4,3]);x.strokeRect(b.x-2,b.y-2,b.w+4,b.h+4);x.setLineDash([]);}
+    if(h.id===S.selHit){x.strokeStyle='#0f5c63';x.lineWidth=3;x.strokeRect(b.x-4,b.y-4,b.w+8,b.h+8);x.lineWidth=1;}}}}
+function redrawAll(){const d=cur();document.querySelectorAll('canvas.ov').forEach(ov=>drawOverlay(d,+ov.dataset.page,ov));renderHits();updateButtons();renderQueue();}
+function editable(d){const u=me();return (d.status==='In review'||d.status==='Returned')&&u.role!=='Approver';}
+function bindOverlay(d,pi,ov,k){let st=null;
+  const pt=e=>{const r=ov.getBoundingClientRect();return {x:(e.clientX-r.left)/k,y:(e.clientY-r.top)/k};};
+  ov.onmousedown=e=>{if(!S.drawMode)return;if(!editable(d)){toast('Only the redactor can edit while the document is in review');return;}st=pt(e);};
+  ov.onmousemove=e=>{if(!st)return;drawOverlay(d,pi,ov);const p=pt(e),x=ov.getContext('2d');x.fillStyle='rgba(0,0,0,.5)';x.fillRect(Math.min(st.x,p.x),Math.min(st.y,p.y),Math.abs(p.x-st.x),Math.abs(p.y-st.y));};
+  ov.onmouseup=e=>{if(!st)return;const p=pt(e);const b={x:Math.min(st.x,p.x),y:Math.min(st.y,p.y),w:Math.abs(p.x-st.x),h:Math.abs(p.y-st.y)};st=null;
+    if(b.w<6||b.h<6){drawOverlay(d,pi,ov);return;}
+    const h={id:nid('h'),page:pi,a:-1,b:-1,text:'Manual area',cat:'Personal data',rule:'Manual redaction',method:'Manual',conf:1,status:'accepted',source:'manual',boxes:[b],code:codeFor(d,'Personal data')};
+    d.hits.push(h);S.selHit=h.id;log(d,'Manual redaction','Page '+(pi+1)+' area added');redrawAll();};
+  ov.onclick=e=>{if(S.drawMode)return;const p=pt(e);const h=d.hits.find(h=>h.page===pi&&h.boxes.some(b=>p.x>=b.x-4&&p.x<=b.x+b.w+4&&p.y>=b.y-4&&p.y<=b.y+b.h+4));if(h){S.selHit=h.id;redrawAll();const el=document.querySelector('[data-hit="'+h.id+'"]');el&&el.scrollIntoView({block:'nearest'});}};}
+function renderHits(){const d=cur();if(!d)return;const f=$('hitFilter').value;const can=editable(d);
+  const cats=Object.keys(CODES[d.reqType]||CODES.FOI);
+  const list=d.hits.filter(h=>f==='all'||h.status===f).sort((a,b)=>a.page-b.page||(a.boxes[0].y-b.boxes[0].y));
+  $('hits').innerHTML=list.length?list.map(h=>`<div class="hit ${h.status} ${h.id===S.selHit?'sel':''}" data-hit="${h.id}">
+    <div class="row" style="gap:6px"><span class="t">${esc(h.text)}</span><span class="pill" style="margin-left:auto">p${h.page+1}</span></div>
+    <div class="small muted">${esc(h.rule)} · ${Math.round(h.conf*100)}% · ${esc(h.method)}</div>
+    <div class="row small" style="margin-top:4px;gap:6px">
+      <select data-cat="${h.id}" ${can?'':'disabled'}>${cats.map(c=>`<option ${c===h.cat?'selected':''}>${c}</option>`).join('')}</select>
+      <span class="muted">${esc(h.code)}</span></div>
+    <div class="row" style="margin-top:6px;gap:6px">
+      <button class="b" data-acc="${h.id}" ${can?'':'disabled'}>Redact</button><button class="b" data-rej="${h.id}" ${can?'':'disabled'}>Keep visible</button></div></div>`).join(''):'<p class="muted small">Nothing in this view.</p>';
+  const H=$('hits');
+  H.querySelectorAll('[data-hit]').forEach(el=>el.onclick=e=>{if(e.target.closest('button,select'))return;S.selHit=el.dataset.hit;redrawAll();const h=d.hits.find(x=>x.id===S.selHit);const ov=document.querySelector('canvas.ov[data-page="'+h.page+'"]');ov&&ov.parentElement.scrollIntoView({block:'center'});});
+  H.querySelectorAll('[data-acc]').forEach(b=>b.onclick=()=>setHit(d,b.dataset.acc,'accepted'));
+  H.querySelectorAll('[data-rej]').forEach(b=>b.onclick=()=>setHit(d,b.dataset.rej,'rejected'));
+  H.querySelectorAll('[data-cat]').forEach(s=>s.onchange=()=>{const h=d.hits.find(x=>x.id===s.dataset.cat);h.cat=s.value;h.code=codeFor(d,h.cat);log(d,'Category changed','"'+h.text+'" to '+h.cat+' ('+h.code+')');renderHits();});}
+function setHit(d,id,st){const h=d.hits.find(x=>x.id===id);if(!h||h.status===st)return;h.status=st;S.selHit=id;log(d,st==='accepted'?'Redaction accepted':'Redaction rejected','p'+(h.page+1)+' "'+h.text+'" ('+h.rule+')');redrawAll();}
+function updateButtons(){const d=cur();if(!d)return;const u=me();const open=d.hits.filter(h=>h.status==='proposed').length;
+  const red=d.status==='In review'||d.status==='Returned';
+  $('acceptAll').disabled=!red||u.role==='Approver'||!open;
+  $('submitBtn').disabled=!red||u.role==='Approver'||open>0;
+  $('approveBtn').disabled=d.status!=='Awaiting approval'||u.role==='Redactor'||u.name===d.redactor;
+  $('returnBtn').disabled=d.status!=='Awaiting approval'||u.role==='Redactor';
+  $('releaseBtn').disabled=d.status!=='Approved';
+  $('drawBtn').disabled=!editable(d);$('findBtn').disabled=!editable(d);
+  $('qa').innerHTML=red?(open?`<span style="color:var(--warn)">QA check: ${open} proposal(s) still to review before submission.</span>`:'<span style="color:var(--ok)">QA check passed: every proposal reviewed.</span>'):
+   d.status==='Awaiting approval'?(u.name===d.redactor?'<span class="muted">Four eyes rule: a different person must approve.</span>':''):'';}
+
+// ---------- workflow ----------
+$('acceptAll').onclick=()=>{const d=cur();let n=0;d.hits.forEach(h=>{if(h.status==='proposed'){h.status='accepted';n++;}});log(d,'Bulk accept',n+' proposals accepted');redrawAll();};
+$('submitBtn').onclick=()=>{const d=cur();d.status='Awaiting approval';d.redactor=me().name;log(d,'Submitted for approval',d.hits.filter(h=>h.status==='accepted').length+' redactions');renderReview();toast('Sent to approver');};
+$('approveBtn').onclick=()=>{const d=cur();d.status='Approved';d.approver=me().name;log(d,'Approved','Four eyes check passed');renderReview();toast('Approved');};
+$('returnBtn').onclick=()=>{const d=cur();const why=prompt('Reason for returning','Please check page 1');if(why===null)return;d.status='Returned';log(d,'Returned to redactor',why);renderReview();};
+$('drawBtn').onclick=()=>{S.drawMode=!S.drawMode;$('drawBtn').classList.toggle('mode-on',S.drawMode);toast(S.drawMode?'Drag on the page to redact an area':'Draw mode off');};
+$('findBtn').onclick=()=>{const d=cur();const q=$('findTxt').value.trim();if(!q)return;const re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');let n=0;
+  d.pages.forEach((p,pi)=>{let m;re.lastIndex=0;while((m=re.exec(p.text))){const a=m.index,b=a+m[0].length;if(d.hits.some(h=>h.page===pi&&h.a===a&&h.b===b)){continue;}const bx=boxesFor(p,a,b);if(!bx.length)continue;d.hits.push({id:nid('h'),page:pi,a,b,text:m[0],cat:'Personal data',rule:'Redact all occurrences',method:'Search',conf:1,status:'accepted',source:'find',boxes:bx,code:codeFor(d,'Personal data')});n++;}});
+  log(d,'Redact all occurrences','"'+q+'": '+n+' found');toast(n+' occurrence(s) redacted');redrawAll();};
+$('releaseBtn').onclick=()=>release(cur());
+$('docSel').onchange=()=>{S.current=$('docSel').value;S.selHit=null;renderReview();};
+$('hitFilter').onchange=renderHits;
+$('role').onchange=()=>{log(null,'User switched',me().name+' as '+me().role);if(!$('v-review').classList.contains('hidden'))renderReview();};
+
+async function release(d){
+  const {PDFDocument}=PDFLib;const out=await PDFDocument.create();
+  out.setTitle('Redacted '+d.caseRef);out.setAuthor('');out.setSubject('');out.setKeywords([]);out.setProducer('Oshy Labs Redact');out.setCreator('Oshy Labs Redact');
+  let n=0;
+  for(const [pi,p] of d.pages.entries()){
+    const c=document.createElement('canvas');c.width=p.canvas.width;c.height=p.canvas.height;const x=c.getContext('2d');x.drawImage(p.canvas,0,0);
+    for(const h of d.hits.filter(h=>h.page===pi&&h.status==='accepted')){n++;for(const b of h.boxes){x.fillStyle='#000';x.fillRect(b.x-2,b.y-2,b.w+4,b.h+4);
+      const lab=h.code.split(' ')[0];x.font='bold '+Math.max(9,Math.min(14,b.h*.6))+'px Arial';if(x.measureText(lab).width<b.w-4){x.fillStyle='#fff';x.fillText(lab,b.x+3,b.y+b.h*.75);}}}
+    const jpg=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));const img=await out.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
+    const k=p.image?0.75:1/RENDER_SCALE;const pg=out.addPage([c.width*k,c.height*k]);pg.drawImage(img,{x:0,y:0,width:c.width*k,height:c.height*k});}
+  const bytes=await out.save();const blob=new Blob([bytes],{type:'application/pdf'});
+  d.output=bytes;d.status='Released';d.released=new Date();
+  const sched=[['Case','Document','Page','Category','Exemption','Detected by','Redactor','Approver']].concat(d.hits.filter(h=>h.status==='accepted').map(h=>[d.caseRef,d.name,h.page+1,h.cat,h.code,h.rule,d.redactor,d.approver]));
+  const csv=sched.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const base=d.name.replace(/\.[^.]+$/,'');
+  $('releaseOut').innerHTML=`<a class="b p" style="text-decoration:none" download="${esc(base)}_REDACTED.pdf" href="${URL.createObjectURL(blob)}" id="dlPdf">Download redacted PDF</a>
+    <a class="b" style="text-decoration:none" download="${esc(base)}_redaction_schedule.csv" href="${URL.createObjectURL(new Blob([csv],{type:'text/csv'}))}">Redaction schedule (CSV)</a>
+    <span class="small muted">${n} redactions burned in. Pages flattened; no hidden text or metadata carried over.</span>`;
+  log(d,'Released','Redacted copy generated: '+d.pages.length+' page(s), '+n+' redactions');renderReview();toast('Redacted copy ready');
+  return bytes;
+}
+window.__release=release;
+
+// ---------- rules view ----------
+function renderRules(){
+  $('ruleRows').innerHTML=RULES.concat(CUSTOM).map(r=>`<tr><td><input type="checkbox" data-rule="${r.id}" ${r.on?'checked':''}></td><td>${esc(r.label)}</td><td>${esc(r.cat)}</td><td>${esc(r.method)}</td><td>${Math.round(r.conf*100)}%</td></tr>`).join('');
+  $('ruleRows').querySelectorAll('[data-rule]').forEach(c=>c.onchange=()=>{const r=RULES.concat(CUSTOM).find(x=>x.id===c.dataset.rule);r.on=c.checked;log(null,'Rule '+(r.on?'enabled':'disabled'),r.label);rerunAll();});
+  const types=Object.keys(CODES);const cats=Object.keys(CODES.FOI);
+  $('codeTable').innerHTML='<tr><th>Category</th>'+types.map(t=>'<th>'+t+'</th>').join('')+'</tr>'+cats.map(c=>'<tr><td>'+c+'</td>'+types.map(t=>'<td class="small">'+esc(CODES[t][c])+'</td>').join('')+'</tr>').join('');}
+function rerunAll(){S.docs.filter(d=>d.status==='In review'||d.status==='Returned').forEach(d=>{const before=d.hits.length;detect(d);log(d,'Rules re-run',d.hits.length+' redactions (was '+before+')');});renderQueue();}
+$('crAdd').onclick=()=>{const label=$('crLabel').value.trim(),pat=$('crPattern').value.trim();if(!label||!pat)return toast('Add a name and a keyword or pattern');
+  let re;try{const m=pat.match(/^\/(.+)\/([a-z]*)$/);re=m?new RegExp(m[1],m[2].includes('g')?m[2]:m[2]+'g'):new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');}catch(e){return toast('Pattern is not valid');}
+  CUSTOM.push({id:nid('c'),label,cat:$('crCat').value,method:'Custom rule',conf:.95,on:true,re});log(null,'Custom rule added',label+' ('+$('crCat').value+')');$('crLabel').value='';$('crPattern').value='';renderRules();rerunAll();};
+$('caseTerms').onchange=()=>{log(null,'Case terms updated',$('caseTerms').value.split('\n').filter(Boolean).length+' terms');rerunAll();};
+
+// ---------- dashboard ----------
+function fmtDur(ms){const m=Math.round(ms/60000);return m<60?m+' min':(m/60).toFixed(1)+' h';}
+function renderDash(){const D=S.docs;const all=D.flatMap(d=>d.hits.filter(h=>h.status==='accepted'));const rel=D.filter(d=>d.released);
+  const avg=rel.length?fmtDur(rel.reduce((s,d)=>s+(d.released-d.received),0)/rel.length):'n/a';
+  const pages=D.reduce((s,d)=>s+d.pages.length,0);
+  const k=[['Documents',D.length],['Pages processed',pages],['In review',D.filter(d=>d.status==='In review'||d.status==='Returned').length],['Awaiting approval',D.filter(d=>d.status==='Awaiting approval').length],['Released',rel.length],['Avg turnaround',avg]];
+  $('kpis').innerHTML=k.map(([a,b])=>`<div class="kpi"><span class="small muted">${a}</span><b>${b}</b></div>`).join('');
+  const bars=(obj)=>{const mx=Math.max(1,...Object.values(obj));return Object.entries(obj).map(([k,v])=>`<div style="margin:8px 0"><div class="row small"><span>${esc(k)}</span><b style="margin-left:auto">${v}</b></div><div class="bar" style="width:${v/mx*100}%"></div></div>`).join('')||'<p class="muted small">No data yet.</p>';};
+  const byCat={};all.forEach(h=>byCat[h.cat]=(byCat[h.cat]||0)+1);$('byCat').innerHTML=bars(byCat);
+  const bySt={};D.forEach(d=>bySt[d.status]=(bySt[d.status]||0)+1);$('byStatus').innerHTML=bars(bySt);
+  $('dashDocs').innerHTML=D.map(d=>`<tr><td>${esc(d.name)}</td><td>${esc(d.reqType+' '+d.caseRef)}</td><td>${d.received.toLocaleString('en-GB')}</td><td>${d.released?d.released.toLocaleString('en-GB'):''}</td><td>${d.released?fmtDur(d.released-d.received):''}</td><td>${esc(d.redactor||'')}</td><td>${esc(d.approver||'')}</td></tr>`).join('')||'<tr><td colspan="7" class="muted">No documents yet.</td></tr>';}
+function renderAudit(){$('auditRows').innerHTML=S.audit.slice().reverse().map(a=>`<tr><td class="small">${a.t.toLocaleString('en-GB')}</td><td>${esc(a.user)}</td><td>${esc(a.role)}</td><td>${esc(a.doc)}</td><td>${esc(a.action)}</td><td class="small">${esc(a.detail)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">No activity yet.</td></tr>';}
+$('auditCsv').onclick=()=>{const rows=[['Time','User','Role','Document','Action','Detail']].concat(S.audit.map(a=>[a.t.toISOString(),a.user,a.role,a.doc,a.action,a.detail]));const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='redaction_audit_trail.csv';a.click();log(null,'Audit exported','CSV');};
+
+// ---------- intake events ----------
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('file').onchange=e=>ingestAll([...e.target.files]);
+const dz=$('drop');['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('over');}));
+dz.addEventListener('drop',e=>ingestAll([...e.dataTransfer.files]));
+$('sampleBtn').onclick=()=>{$('sampleBtn').disabled=true;samplePack().finally(()=>$('sampleBtn').disabled=false);};
+log(null,'Session started','Prototype v0.1');
+libsReady.catch(e=>{toast(e.message);});
+})();
+</script>
+</body>
+</html>
