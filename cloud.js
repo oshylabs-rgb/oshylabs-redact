@@ -12,13 +12,7 @@ const C = { sb:null, user:null, orgs:[], org:null, roles:[], cases:[], caseRow:n
 window.__cloudState = C;
 
 // ---------- UI scaffolding ----------
-const css = document.createElement('style');
-css.textContent = `#authBox{display:flex;gap:6px;align-items:center}
-#signPanel{position:fixed;inset:0;background:rgba(20,24,28,.45);display:flex;align-items:center;justify-content:center;z-index:50}
-#signPanel .card{width:min(440px,92vw)}
-.due-over{color:var(--bad);font-weight:600}.due-soon{color:var(--warn);font-weight:600}
-#caseBanner{background:var(--accent2);border:1px solid #bcd9dc;border-radius:8px;padding:8px 12px;margin-bottom:12px}`;
-document.head.appendChild(css);
+// Styles live in app.css (Register design system)
 
 const who = document.querySelector('.who');
 const authBox = document.createElement('div'); authBox.id='authBox';
@@ -37,7 +31,7 @@ sec.innerHTML = `
 <div class="card">
   <div class="row"><h2 style="margin:0">Cases</h2><span class="muted small" id="caseCount"></span>
     <select id="caseFilter" style="margin-left:auto"><option value="open">Open</option><option value="all">All</option><option value="released">Released</option></select></div>
-  <table style="margin-top:10px"><thead><tr><th>Reference</th><th>Type</th><th>Requester</th><th>Received</th><th>Due</th><th>Status</th><th>Documents</th><th></th></tr></thead><tbody id="caseRows"></tbody></table>
+  <table style="margin-top:10px"><thead><tr><th>Reference</th><th>Type</th><th>Requester</th><th>Received</th><th>Statutory clock</th><th>Status</th><th>Documents</th><th></th></tr></thead><tbody id="caseRows"></tbody></table>
 </div>
 <div class="card" id="newCaseCard">
   <h2>New case</h2>
@@ -84,6 +78,17 @@ function dueFor(type, received){
   return null;
 }
 function daysLeft(due){ if(!due) return null; const t=new Date(); t.setHours(12,0,0,0); return Math.round((new Date(due+'T12:00:00')-t)/86400000); }
+// Statutory clock: share of the response period used, with today's position
+function clockHTML(c){
+  if(!c.due_on) return '<span class="muted">No statutory deadline</span>';
+  const done=['released','closed'].includes(c.status);
+  const r=new Date(c.received_on+'T12:00:00'), d=new Date(c.due_on+'T12:00:00'), t=new Date(); t.setHours(12,0,0,0);
+  const pct=Math.max(0,Math.min(100,Math.round((t-r)/(d-r||1)*100)));
+  const dl=daysLeft(c.due_on); const cls=done?'done':dl<0?'over':dl<=5?'soon':'';
+  const label=done?'Released':dl<0?Math.abs(dl)+' days overdue':dl===0?'Due today':dl+' days left';
+  return `<div class="clock ${cls}" role="img" aria-label="${esc(label)}, due ${new Date(c.due_on+'T12:00:00').toLocaleDateString('en-GB')}"><i style="width:${pct}%"></i></div>
+  <div class="clock-meta"><span>${r.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span><span class="${cls==='over'?'due-over':cls==='soon'?'due-soon':''}">${esc(label)}</span><span>${d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span></div>`;
+}
 function fail(e){ const m=(e&&(e.message||e.error_description))||String(e); toast(m); console.error(e); return false; }
 function myName(){ return (C.user && (C.user.email||'')).split('@')[0].replace(/[._]/g,' ').replace(/\b\w/g,c=>c.toUpperCase()) || 'Officer'; }
 
@@ -193,7 +198,7 @@ function renderCases(){
   if(overdue) $('caseCount').innerHTML = rows.length+' shown, <span class="due-over">'+overdue+' overdue</span>';
   $('caseRows').innerHTML = rows.map(c=>{
     const dl=daysLeft(c.due_on); const done=['released','closed'].includes(c.status);
-    const dueTxt = c.due_on ? new Date(c.due_on+'T12:00:00').toLocaleDateString('en-GB') + (done?'':' <span class="'+(dl<0?'due-over':dl<=5?'due-soon':'muted')+'">('+(dl<0?Math.abs(dl)+' days overdue':dl+' days left')+')</span>') : '<span class="muted">None</span>';
+    const dueTxt = '<div style="min-width:180px">'+clockHTML(c)+'</div>';
     const docs=c.documents||[]; const rel=docs.filter(d=>d.status==='released').length;
     return `<tr><td><b>${esc(c.reference)}</b></td><td>${esc(c.request_type)}</td><td>${esc(c.requester||'')}</td><td>${new Date(c.received_on+'T12:00:00').toLocaleDateString('en-GB')}</td><td>${dueTxt}</td><td>${R.pill(c.status.replace('_',' ').replace(/^\w/,x=>x.toUpperCase()))}</td><td>${docs.length}${docs.length?' <span class="small muted">('+rel+' released)</span>':''}</td><td><button class="b" data-case="${c.id}">Open</button></td></tr>`;
   }).join('') || '<tr><td colspan="8" class="muted">No cases yet. Create one below.</td></tr>';
@@ -240,7 +245,9 @@ async function openCase(id){
   $('caseRef').value=c.reference; $('caseRef').disabled=true;
   $('reqType').value=TYPE_TO_LOCAL[c.request_type]||'FOI'; $('reqType').disabled=true;
   const dl=daysLeft(c.due_on);
-  banner.innerHTML=`<b>Case ${esc(c.reference)}</b> (${esc(c.request_type)}${c.requester?', '+esc(c.requester):''}). ${c.due_on?'Due '+new Date(c.due_on+'T12:00:00').toLocaleDateString('en-GB')+' ('+(dl<0?Math.abs(dl)+' days overdue':dl+' days left')+').':''} Files added here are saved to this case in your team's private London store. <button class="b" id="closeCase">Back to cases</button>`;
+  banner.innerHTML=`<div class="row" style="justify-content:space-between;align-items:flex-start"><div><div class="small muted">${esc(c.request_type)} case</div><h2 style="margin:0">${esc(c.reference)}</h2><div>${c.requester?esc(c.requester):''}</div></div><button class="b" id="closeCase">Back to cases</button></div>
+  <div style="max-width:560px;margin-top:var(--s3)">${clockHTML(c)}</div>
+  <p class="small muted" style="margin:var(--s3) 0 0">Files added here are saved to this case in your team's private store in London.</p>`;
   banner.classList.remove('hidden');
   $('closeCase').onclick=()=>{ closeCase(); showCases(); };
   document.querySelector('#drop .small').textContent='Files added to an open case are stored in your team’s private area in London so colleagues can review and approve them. PDF, Word, Outlook (.msg), .eml, images and text.';

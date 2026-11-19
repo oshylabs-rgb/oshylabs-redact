@@ -1,0 +1,46 @@
+/* Oshy Labs Redact design tokens, direction "Register" (v1, 19 Nov 2026).
+   Every colour, size, rule and duration in app.css comes from here. */
+@font-face{font-family:"Public Sans";font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/public-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Public Sans";font-style:normal;font-weight:600;font-display:swap;src:url(vendor/fonts/public-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Public Sans";font-style:normal;font-weight:700;font-display:swap;src:url(vendor/fonts/public-sans-latin-700-normal.woff2) format("woff2")}
+
+:root{
+  /* Colour: ink, paper and one working blue. Contrast on paper noted. */
+  --ink:#0b0c0c;          /* 19.8:1 body text, primary buttons, redaction bars */
+  --ink-2:#3d4246;        /* 10.4:1 secondary text */
+  --ink-3:#5c6166;        /* 6.3:1 hints, meta (never below this) */
+  --paper:#ffffff;
+  --page:#f3f2f1;         /* app background */
+  --rule:#b1b4b6;         /* table and field borders, 3:1 against paper for UI boundaries */
+  --rule-soft:#d8dadc;
+  --link:#1d4f91;         /* 8.3:1 links, selected nav, info */
+  --link-hover:#0f2f5c;
+  --focus:#ffdd00;        /* focus ring fill */
+  --mark:rgba(255,221,0,.45); /* proposed redaction highlight on the page */
+  --ok:#00703c;   --ok-bg:#e8f3ec;     /* released, passed */
+  --warn:#8a4b00; --warn-bg:#fdf2e3;   /* to review, due soon */
+  --bad:#b10e1e;  --bad-bg:#fbeaea;    /* overdue, error, blocked */
+  --info:#1d4f91; --info-bg:#e9eff7;   /* awaiting approval */
+
+  /* Type: Public Sans, tabular figures for dates and counts */
+  --font:"Public Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --fs-xs:13px; --fs-sm:14px; --fs-md:16px; --fs-lg:19px; --fs-xl:24px; --fs-2xl:32px;
+  --lh-tight:1.25; --lh:1.5;
+  --fw:400; --fw-strong:600; --fw-heavy:700;
+
+  /* Space: 4px base */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px;
+
+  /* Shape: square, ruled, no soft shadows */
+  --radius:0; --radius-field:0;
+  --rule-w:1px; --rule-heavy:2px; --rule-bar:4px; --focus-w:3px;
+  --shadow-page:0 1px 0 var(--rule), 0 0 0 1px var(--rule-soft); /* only for document pages */
+
+  /* Motion: short and optional */
+  --t-fast:120ms; --ease:cubic-bezier(.2,0,0,1);
+
+  /* Layout */
+  --max:1360px; --side:400px; --header-h:56px; --target:44px;
+}
+@media (prefers-reduced-motion: reduce){ :root{ --t-fast:0ms; } }

@@ -6,63 +6,16 @@
 <title>Oshy Labs Redact</title>
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://www.oshylabs.eu/redact">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230f5c63'/%3E%3Crect x='3' y='6' width='10' height='4' fill='%23fff'/%3E%3C/svg%3E">
-<style>
-:root{--ink:#1b1f24;--muted:#5f6b76;--line:#dde2e7;--bg:#f6f7f9;--card:#fff;--accent:#0f5c63;--accent2:#e6f1f2;--warn:#b25b00;--ok:#1f7a3a;--bad:#a12a2a;--hl:rgba(255,196,0,.38)}
-*{box-sizing:border-box}
-body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
-header{display:flex;align-items:center;gap:16px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.2px}
-header h1 span{color:var(--accent)}
-nav{display:flex;gap:4px;margin-left:12px}
-nav button{border:0;background:none;padding:8px 12px;border-radius:6px;cursor:pointer;color:var(--muted);font:inherit}
-nav button.on{background:var(--accent2);color:var(--accent);font-weight:600}
-.who{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--muted)}
-select,input,textarea{font:inherit;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff;color:var(--ink)}
-button.b{font:inherit;border:1px solid var(--line);background:#fff;border-radius:6px;padding:7px 12px;cursor:pointer}
-button.b:hover{border-color:#b9c2ca}
-button.p{background:var(--accent);border-color:var(--accent);color:#fff}
-button.p:disabled,button.b:disabled{opacity:.45;cursor:not-allowed}
-main{padding:20px;max-width:1400px;margin:0 auto}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
-.drop{border:2px dashed #c7cfd6;border-radius:10px;padding:26px;text-align:center;color:var(--muted);background:#fbfcfd}
-.drop.over{border-color:var(--accent);background:var(--accent2)}
-table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
-.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:#eef1f4;color:#3b4650;white-space:nowrap}
-.pill.rev{background:#fff4e0;color:var(--warn)}.pill.apr{background:#e8f0ff;color:#244f9e}.pill.ok{background:#e6f4ea;color:var(--ok)}.pill.bad{background:#fbeaea;color:var(--bad)}
-.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.muted{color:var(--muted)}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px}
-.viewer{position:relative;background:#e9ecef;border-radius:8px;overflow:auto;max-height:78vh;padding:12px;text-align:center}
-.pagewrap{position:relative;display:inline-block;margin:0 auto 12px;box-shadow:0 1px 4px rgba(0,0,0,.15);background:#fff}
-.pagewrap canvas{display:block}
-.pagewrap canvas.ov{position:absolute;left:0;top:0}
-.side{max-height:78vh;overflow:auto}
-.hit{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:13px;cursor:pointer}
-.hit.sel{outline:2px solid var(--accent)}
-.hit .t{font-weight:600;word-break:break-word}
-.hit.accepted{border-left:4px solid #111}.hit.rejected{opacity:.55;border-left:4px solid #aab}.hit.proposed{border-left:4px solid #f0b400}
-.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
-.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
-.kpi b{display:block;font-size:24px}
-.bar{height:10px;background:var(--accent);border-radius:4px}
-.notice{background:#fff8e6;border:1px solid #f2d79b;border-radius:8px;padding:10px 12px;margin:10px 0}
-.small{font-size:12px}
-.hidden{display:none}
-h2{font-size:15px;margin:0 0 10px}
-h3{font-size:13px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
-.mode-on{background:#111!important;color:#fff!important}
-#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1b1f24;color:#fff;padding:9px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
-#toast.show{opacity:1}
-@media(max-width:1000px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(3,1fr)}}
-</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%230b0c0c'/%3E%3Crect x='3' y='6' width='10' height='4' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+<style>:root{--accent:var(--link);--accent2:var(--info-bg);--muted:var(--ink-3);--line:var(--rule)}</style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <header>
-  <h1>Oshy Labs <span>Redact</span></h1>
-  <nav id="nav">
+  <h1>Redact <span>by Oshy Labs</span></h1>
+  <nav id="nav" aria-label="Sections">
     <button data-v="intake" class="on">Intake</button>
     <button data-v="review">Review</button>
     <button data-v="rules">Rules</button>
@@ -70,15 +23,15 @@ h3{font-size:13px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;
     <button data-v="audit">Audit trail</button>
     <button data-v="about">About</button>
   </nav>
-  <div class="who">Signed in as
-    <select id="role" aria-label="Signed in user">
+  <div class="who"><label for="role" style="font-weight:400">Acting as</label>
+    <select id="role">
       <option value="Redactor|A. Patel">A. Patel (Redaction officer)</option>
       <option value="Approver|J. Okafor">J. Okafor (Approver)</option>
       <option value="Admin|IG Manager">IG Manager (Admin)</option>
     </select>
   </div>
 </header>
-<main>
+<main id="main" tabindex="-1">
 
 <section id="v-intake">
   <div class="card">
@@ -86,7 +39,7 @@ h3{font-size:13px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;
     <div class="row" style="margin-bottom:10px">
       <label>Request type <select id="reqType"><option>FOI</option><option>SAR</option><option>Legal disclosure</option><option>Information governance</option></select></label>
       <label>Case reference <input id="caseRef" value="FOI-2027-0142" size="16"></label>
-      <button class="b" id="sampleBtn">Load sample council pack</button>
+      <button class="b" id="sampleBtn">Try with sample documents</button>
     </div>
     <div class="drop" id="drop">
       <p><b>Drop files here</b> or <label style="color:var(--accent);cursor:pointer;text-decoration:underline">choose files<input type="file" id="file" multiple accept=".pdf,.png,.jpg,.jpeg,.eml,.msg,.docx,.txt" class="hidden"></label></p>
@@ -105,17 +58,18 @@ h3{font-size:13px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;
       <select id="docSel" style="min-width:280px" aria-label="Document"></select>
       <span id="docStatus"></span>
       <span class="muted small" id="docMeta"></span>
-      <div style="margin-left:auto" class="row">
-        <button class="b" id="drawBtn" title="Drag on the page to redact an area">Draw redaction</button>
-        <input id="findTxt" placeholder="Redact every occurrence of..." size="22">
-        <button class="b" id="findBtn">Redact all</button>
-      </div>
     </div>
-    <div class="row" style="margin-top:10px">
+    <div class="row tools" style="margin-top:var(--s3);padding-top:var(--s3);border-top:1px solid var(--rule)">
+      <button class="b" id="drawBtn" title="Drag on the page to redact an area">Draw redaction</button>
+      <label for="findTxt" class="small">Redact every occurrence of</label>
+      <input id="findTxt" placeholder="word or phrase" size="18">
+      <button class="b" id="findBtn">Redact all</button>
+    </div>
+    <div class="row" style="margin-top:var(--s3)">
       <button class="b" id="aiBtn" title="Second pass for context the rules miss">AI review</button>
       <button class="b" id="acceptAll">Accept all proposed</button>
-      <button class="b" id="submitBtn">Submit for approval</button>
-      <button class="b" id="approveBtn">Approve</button>
+      <button class="b p" id="submitBtn">Submit for approval</button>
+      <button class="b p" id="approveBtn">Approve</button>
       <button class="b" id="returnBtn">Return to redactor</button>
       <button class="b p" id="releaseBtn">Release redacted copy</button>
       <span id="qa" class="small"></span>
@@ -127,7 +81,7 @@ h3{font-size:13px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;
     <div class="viewer" id="viewer"><p class="muted">Pick a document.</p></div>
     <div class="card side">
       <div class="row"><h2 style="margin:0">Redactions</h2><select id="hitFilter" style="margin-left:auto"><option value="all">All</option><option value="proposed">To review</option><option value="accepted">Accepted</option><option value="rejected">Rejected</option></select></div>
-      <p class="small muted">Yellow: proposed. Black: will be redacted. Grey: rejected. Click a page area or an item to select it.</p>
+      <p class="small muted">Yellow means proposed. Black means it will be redacted. A dashed outline means it stays visible. Select an area on the page or an item below.</p>
       <div id="hits"></div>
     </div>
   </div>
@@ -441,9 +395,9 @@ function renderReview(){refreshDocSel();const d=cur();const V=$('viewer');
 function drawOverlay(d,pi,ov){const x=ov.getContext('2d');x.clearRect(0,0,ov.width,ov.height);
   for(const h of d.hits.filter(h=>h.page===pi)){for(const b of h.boxes){
     if(h.status==='accepted'){x.fillStyle='rgba(0,0,0,.82)';x.fillRect(b.x-2,b.y-2,b.w+4,b.h+4);}
-    else if(h.status==='proposed'){x.fillStyle='rgba(255,196,0,.38)';x.fillRect(b.x-2,b.y-2,b.w+4,b.h+4);}
+    else if(h.status==='proposed'){x.fillStyle='rgba(255,221,0,.45)';x.fillRect(b.x-2,b.y-2,b.w+4,b.h+4);}
     else{x.strokeStyle='rgba(120,130,140,.8)';x.setLineDash([4,3]);x.strokeRect(b.x-2,b.y-2,b.w+4,b.h+4);x.setLineDash([]);}
-    if(h.id===S.selHit){x.strokeStyle='#0f5c63';x.lineWidth=3;x.strokeRect(b.x-4,b.y-4,b.w+8,b.h+8);x.lineWidth=1;}}}}
+    if(h.id===S.selHit){x.strokeStyle='#1d4f91';x.lineWidth=3;x.strokeRect(b.x-4,b.y-4,b.w+8,b.h+8);x.lineWidth=1;}}}}
 function redrawAll(){const d=cur();document.querySelectorAll('canvas.ov').forEach(ov=>drawOverlay(d,+ov.dataset.page,ov));renderHits();updateButtons();renderQueue();}
 function editable(d){const u=me();return (d.status==='In review'||d.status==='Returned')&&u.role!=='Approver';}
 function bindOverlay(d,pi,ov,k){let st=null;
@@ -560,7 +514,7 @@ $('caseTerms').onchange=()=>{log(null,'Case terms updated',$('caseTerms').value.
 // ---------- dashboard ----------
 function fmtDur(ms){const m=Math.round(ms/60000);return m<60?m+' min':(m/60).toFixed(1)+' h';}
 function renderDash(){const D=S.docs;const all=D.flatMap(d=>d.hits.filter(h=>h.status==='accepted'));const rel=D.filter(d=>d.released);
-  const avg=rel.length?fmtDur(rel.reduce((s,d)=>s+(d.released-d.received),0)/rel.length):'n/a';
+  const avg=rel.length?fmtDur(rel.reduce((s,d)=>s+(d.released-d.received),0)/rel.length):'None released yet';
   const pages=D.reduce((s,d)=>s+d.pages.length,0);
   const k=[['Documents',D.length],['Pages processed',pages],['In review',D.filter(d=>d.status==='In review'||d.status==='Returned').length],['Awaiting approval',D.filter(d=>d.status==='Awaiting approval').length],['Released',rel.length],['Avg turnaround',avg]];
   $('kpis').innerHTML=k.map(([a,b])=>`<div class="kpi"><span class="small muted">${a}</span><b>${b}</b></div>`).join('');
