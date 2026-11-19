@@ -87,9 +87,9 @@ async function init(){
   await loadLib();
   C.sb = window.supabase.createClient(SB_URL, SB_KEY, {auth:{persistSession:true, detectSessionInUrl:true, flowType:'implicit'}});
   C.sb.auth.onAuthStateChange((ev, session)=>{ if(ev==='SIGNED_OUT'){ location.reload(); } else if(session && (!C.user || C.user.id!==session.user.id)){ C.user=session.user; afterSignIn(); } });
+  const sib=$('signInBtn'); if(sib) sib.onclick = openSignIn;
   const { data:{ session } } = await C.sb.auth.getSession();
-  if(session){ C.user=session.user; await afterSignIn(); }
-  $('signInBtn').onclick = openSignIn;
+  if(session && (!C.user || C.user.id!==session.user.id)){ C.user=session.user; await afterSignIn(); }
 }
 
 function openSignIn(){
@@ -255,7 +255,8 @@ async function audit(ids, action, text){
   const row={ org_id:C.org.id, case_id:ids.case_id|| (C.caseRow&&C.caseRow.id) || null, document_id:ids.document_id||null, action, detail:{ text, user:u.name, role:u.role, email:C.user.email } };
   const { error } = await C.sb.from('audit_log').insert(row); if(error) console.warn('audit', error.message);
 }
-function reviewOf(d){ return { hits:d.hits, redactor:d.redactor||null, approver:d.approver||null }; }
+function reviewOf(d){ return { hits:d.hits, redactor:d.redactor||d._cloudRedactor||null, approver:d.approver||d._cloudApprover||null }; }
+function cancelSave(d){ clearTimeout(C.saveTimers[d.id]); }
 function scheduleSave(d){
   if(!d||!d.cloud) return; clearTimeout(C.saveTimers[d.id]);
   C.saveTimers[d.id]=setTimeout(async()=>{ const { error } = await C.sb.from('documents').update({ review:reviewOf(d) }).eq('id', d.cloud.id); if(error) console.warn('save', error.message); }, 800);
@@ -284,6 +285,7 @@ const cloud = {
     const rows=d.hits.filter(h=>h.status!=='proposed').map(h=>({ document_id:d.cloud.id, org_id:C.org.id, page:h.page+1, bbox:{boxes:h.boxes}, matched_text:h.text, category:h.cat, exemption:h.code, source:(h.source==='ai'?'ai':(h.source==='manual'||h.source==='find')?'manual':'rule'), status:h.status, decided_by:uid, decided_at:new Date().toISOString() }));
     let r = await C.sb.from('redactions').delete().eq('document_id', d.cloud.id); if(r.error) return fail(r.error);
     if(rows.length){ r = await C.sb.from('redactions').insert(rows); if(r.error) return fail(r.error); }
+    cancelSave(d); d._cloudRedactor = R.me().name;
     const rev = reviewOf(d); rev.redactor = R.me().name;
     r = await C.sb.from('documents').update({ status:'submitted', submitted_by:uid, submitted_at:new Date().toISOString(), review:rev }).eq('id', d.cloud.id);
     if(r.error) return fail(r.error);
@@ -295,7 +297,7 @@ const cloud = {
     if(!C.user || !d.cloud) return true;
     const r = await C.sb.from('approvals').insert({ document_id:d.cloud.id, org_id:C.org.id, decision:'approved' });
     if(r.error) return fail(r.error);
-    d.cloud.status='approved';
+    d.cloud.status='approved'; cancelSave(d); d._cloudApprover=R.me().name;
     const rev=reviewOf(d); rev.approver=R.me().name; await C.sb.from('documents').update({ review:rev }).eq('id', d.cloud.id);
     return true;
   },
